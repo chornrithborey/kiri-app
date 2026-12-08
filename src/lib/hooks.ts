@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { businessToday } from './dates'
 import { db, SETTINGS_KEY, type LocalSettings } from './db/schema'
 import { parseSettings } from './db/settings'
 import { getSyncState, subscribeSync, type SyncState } from './db/sync'
+import { presetPeriod, type Period, type PeriodPreset } from './periods'
 
 const DESKTOP_QUERY = '(min-width: 769px)'
 
@@ -51,4 +52,17 @@ export function useLocalName(): (item: { name_en: string; name_km: string | null
   const { i18n } = useTranslation()
   const khmer = i18n.language === 'km'
   return useCallback((item) => (khmer && item.name_km ? item.name_km : item.name_en), [khmer])
+}
+
+export interface PeriodChoice {
+  preset: PeriodPreset
+  /** The dates in use; for a custom range that is not valid yet, the last valid one. */
+  period: Period
+}
+
+/** Period state for a screen with a PeriodPicker: starts on this week (FR-R1). */
+export function usePeriodChoice(
+  initial: Exclude<PeriodPreset, 'custom'> = 'this_week',
+): [PeriodChoice, (choice: PeriodChoice) => void] {
+  return useState<PeriodChoice>(() => ({ preset: initial, period: presetPeriod(initial) }))
 }

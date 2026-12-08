@@ -177,6 +177,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_invoices_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
     }
                   ]
                 },"delivery_stops": {
@@ -259,14 +265,14 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "amount_minor": number,"base_cents": number,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"deleted_at": string | null,"deleted_by": string | null,"delivery_id": string | null,"description": string | null,"expense_date": string,"fx_rate": number,"id": string,"is_estimate": boolean,"updated_at": string
+                    "amount_minor": number,"base_cents": number,"category": Database["public"]['Enums']["expense_category"],"created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"deleted_at": string | null,"deleted_by": string | null,"delivery_id": string | null,"description": string | null,"expense_date": string,"fx_rate": number,"id": string,"is_estimate": boolean,"overhead_kind": Database["public"]['Enums']["overhead_kind"] | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_minor": number,"base_cents": number,"category": Database["public"]['Enums']["expense_category"],"created_at"?: string,"created_by"?: string | null,"currency": Database["public"]['Enums']["currency_code"],"deleted_at"?: string | null,"deleted_by"?: string | null,"delivery_id"?: string | null,"description"?: string | null,"expense_date"?: string,"fx_rate": number,"id"?: string,"is_estimate"?: boolean,"updated_at"?: string
+                    "amount_minor": number,"base_cents": number,"category": Database["public"]['Enums']["expense_category"],"created_at"?: string,"created_by"?: string | null,"currency": Database["public"]['Enums']["currency_code"],"deleted_at"?: string | null,"deleted_by"?: string | null,"delivery_id"?: string | null,"description"?: string | null,"expense_date"?: string,"fx_rate": number,"id"?: string,"is_estimate"?: boolean,"overhead_kind"?: Database["public"]['Enums']["overhead_kind"] | null,"updated_at"?: string
                   }
                   Update: {
-                    "amount_minor"?: number,"base_cents"?: number,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"deleted_at"?: string | null,"deleted_by"?: string | null,"delivery_id"?: string | null,"description"?: string | null,"expense_date"?: string,"fx_rate"?: number,"id"?: string,"is_estimate"?: boolean,"updated_at"?: string
+                    "amount_minor"?: number,"base_cents"?: number,"category"?: Database["public"]['Enums']["expense_category"],"created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"deleted_at"?: string | null,"deleted_by"?: string | null,"delivery_id"?: string | null,"description"?: string | null,"expense_date"?: string,"fx_rate"?: number,"id"?: string,"is_estimate"?: boolean,"overhead_kind"?: Database["public"]['Enums']["overhead_kind"] | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -364,6 +370,12 @@ isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invoice_lines_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
+    },{
       foreignKeyName: "invoice_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
@@ -445,6 +457,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
     }
                   ]
                 },"po_landed_costs": {
@@ -851,6 +869,12 @@ isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invoice_lines_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
+    },{
       foreignKeyName: "invoice_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
@@ -949,6 +973,12 @@ isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invoice_lines_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
+    },{
       foreignKeyName: "invoice_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
@@ -1024,7 +1054,21 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "invoices"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_invoices_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
     }
+                  ]
+                },"pnl_daily": {
+                  Row: {
+                    "cogs_base_cents": number | null,"day": string | null,"fuel_base_cents": number | null,"invoices": number | null,"loading_base_cents": number | null,"net_base_cents": number | null,"other_trip_base_cents": number | null,"overhead_base_cents": number | null,"revenue_base_cents": number | null,"unloading_base_cents": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"po_list": {
                   Row: {
@@ -1060,10 +1104,39 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"report_lines": {
+                  Row: {
+                    "cogs_base_cents": number | null,"customer_id": string,"day": string,"invoice_id": string,"product_id": string,"qty": number,"revenue_base_cents": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "product_stock"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoice_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
-            "add_supplier_payment":
+            "add_overhead_expense":
+{ Args: { "p_idempotency_key": string,"p_payload": Json }; Returns: Json
+                           },
+"add_supplier_payment":
 { Args: { "p_paid_at": string,"p_pay": Json,"p_po": Omit<Database["public"]['Tables']["purchase_orders"]['Row'], Database["public"]['Tables']["purchase_orders"]['ComputedFields']> }; Returns: number
                            },
 "add_trip_expense":
@@ -1089,6 +1162,9 @@ isOneToOne: false
                            },
 "can_see_delivery":
 { Args: { "p_driver_id": string }; Returns: boolean
+                           },
+"can_see_reports":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "cancel_delivery":
 { Args: { "p_delivery_id": string }; Returns: Json
@@ -1128,6 +1204,9 @@ isOneToOne: false
                            },
 "landed_unit_cost":
 { Args: { "p_currency": Database["public"]['Enums']["currency_code"],"p_landed_minor": number,"p_price_minor": number,"p_rate": number,"p_subtotal_minor": number }; Returns: number
+                           },
+"line_cogs_cents":
+{ Args: { "p_qty": number,"p_unit_cost": number }; Returns: number
                            },
 "list_users":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1198,6 +1277,16 @@ isOneToOne: false
 "pay_supplier":
 { Args: { "p_idempotency_key": string,"p_payload": Json,"p_po_id": string }; Returns: Json
                            },
+"profit_by_customer":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "cogs_base_cents": number,"customer_id": string,"invoices": number,"name": string,"net_base_cents": number,"owed_base_cents": number,"revenue_base_cents": number,"trip_base_cents": number
+            }[]
+                           },
+"profit_by_product":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "cogs_base_cents": number,"name_en": string,"name_km": string,"product_id": string,"qty": number,"revenue_base_cents": number,"sku": string,"unit": Database["public"]['Enums']["product_unit"]
+            }[]
+                           },
 "rate_on":
 { Args: { "p_date": string }; Returns: number
                            },
@@ -1229,6 +1318,7 @@ isOneToOne: false
 "fx_rate": number,
 "id": string,
 "is_estimate": boolean,
+"overhead_kind": Database["public"]['Enums']["overhead_kind"] | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1272,7 +1362,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"office"|"sales"|"warehouse"|"driver","currency_code": "USD"|"KHR","delivery_status": "scheduled"|"on_the_road"|"delivered"|"cancelled","expense_category": "fuel"|"loading"|"unloading"|"other"|"overhead","invoice_status": "unpaid"|"partial"|"paid"|"void","payment_method": "cash"|"bank_transfer"|"mobile_payment"|"cheque","payment_terms": "on_receipt"|"days_7"|"days_15"|"days_30"|"pay_on_delivery"|"pay_in_advance","po_status": "draft"|"ordered"|"partially_received"|"received"|"closed_short"|"cancelled","product_category": "cement"|"aggregates"|"steel"|"masonry"|"roofing"|"other","product_unit": "bag"|"m3"|"ton"|"kg"|"pc"|"sheet"|"roll"|"lot","short_action": "backorder"|"close_short","stock_reason": "opening"|"purchase"|"sale"|"adjustment"|"damaged"|"customer_return"|"internal_use"
+            "app_role": "owner"|"office"|"sales"|"warehouse"|"driver","currency_code": "USD"|"KHR","delivery_status": "scheduled"|"on_the_road"|"delivered"|"cancelled","expense_category": "fuel"|"loading"|"unloading"|"other"|"overhead","invoice_status": "unpaid"|"partial"|"paid"|"void","overhead_kind": "rent"|"wages"|"utilities"|"maintenance"|"other","payment_method": "cash"|"bank_transfer"|"mobile_payment"|"cheque","payment_terms": "on_receipt"|"days_7"|"days_15"|"days_30"|"pay_on_delivery"|"pay_in_advance","po_status": "draft"|"ordered"|"partially_received"|"received"|"closed_short"|"cancelled","product_category": "cement"|"aggregates"|"steel"|"masonry"|"roofing"|"other","product_unit": "bag"|"m3"|"ton"|"kg"|"pc"|"sheet"|"roll"|"lot","short_action": "backorder"|"close_short","stock_reason": "opening"|"purchase"|"sale"|"adjustment"|"damaged"|"customer_return"|"internal_use"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1392,7 +1482,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "office", "sales", "warehouse", "driver"],"currency_code": ["USD", "KHR"],"delivery_status": ["scheduled", "on_the_road", "delivered", "cancelled"],"expense_category": ["fuel", "loading", "unloading", "other", "overhead"],"invoice_status": ["unpaid", "partial", "paid", "void"],"payment_method": ["cash", "bank_transfer", "mobile_payment", "cheque"],"payment_terms": ["on_receipt", "days_7", "days_15", "days_30", "pay_on_delivery", "pay_in_advance"],"po_status": ["draft", "ordered", "partially_received", "received", "closed_short", "cancelled"],"product_category": ["cement", "aggregates", "steel", "masonry", "roofing", "other"],"product_unit": ["bag", "m3", "ton", "kg", "pc", "sheet", "roll", "lot"],"short_action": ["backorder", "close_short"],"stock_reason": ["opening", "purchase", "sale", "adjustment", "damaged", "customer_return", "internal_use"]
+            "app_role": ["owner", "office", "sales", "warehouse", "driver"],"currency_code": ["USD", "KHR"],"delivery_status": ["scheduled", "on_the_road", "delivered", "cancelled"],"expense_category": ["fuel", "loading", "unloading", "other", "overhead"],"invoice_status": ["unpaid", "partial", "paid", "void"],"overhead_kind": ["rent", "wages", "utilities", "maintenance", "other"],"payment_method": ["cash", "bank_transfer", "mobile_payment", "cheque"],"payment_terms": ["on_receipt", "days_7", "days_15", "days_30", "pay_on_delivery", "pay_in_advance"],"po_status": ["draft", "ordered", "partially_received", "received", "closed_short", "cancelled"],"product_category": ["cement", "aggregates", "steel", "masonry", "roofing", "other"],"product_unit": ["bag", "m3", "ton", "kg", "pc", "sheet", "roll", "lot"],"short_action": ["backorder", "close_short"],"stock_reason": ["opening", "purchase", "sale", "adjustment", "damaged", "customer_return", "internal_use"]
           }
         }
 } as const

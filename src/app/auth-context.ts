@@ -52,6 +52,10 @@ export interface Permissions {
   canManagePurchasing: boolean
   /** See purchase orders and receive goods (owner, office, warehouse). */
   canReceiveGoods: boolean
+  /** See and record expenses, trip and overhead (owner, office). */
+  canManageExpenses: boolean
+  /** See the dashboard figures and profit reports (owner, office, unless costs are hidden). */
+  canSeeReports: boolean
 }
 
 /**
@@ -77,5 +81,7 @@ export function usePermissions(): Permissions {
     canSeeTripExpenses: isOffice || role === 'driver',
     canManagePurchasing: isOffice,
     canReceiveGoods: isOffice || role === 'warehouse',
+    canManageExpenses: isOffice,
+    canSeeReports: isOffice && (profile?.can_see_costs ?? false),
   }
 }

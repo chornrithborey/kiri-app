@@ -36,6 +36,14 @@ export const TRIP_EXPENSE_CATEGORIES = [
   'other',
 ] as const satisfies readonly ExpenseCategory[]
 export type TripExpenseCategory = (typeof TRIP_EXPENSE_CATEGORIES)[number]
+export type OverheadKind = Enums['overhead_kind']
+export const OVERHEAD_KINDS = [
+  'rent',
+  'wages',
+  'utilities',
+  'maintenance',
+  'other',
+] as const satisfies readonly OverheadKind[]
 
 /** Terms a customer invoice may use (FR-I1). */
 export const INVOICE_TERMS = ['on_receipt', 'days_7', 'days_15', 'days_30'] as const satisfies readonly PaymentTerms[]
@@ -259,6 +267,8 @@ export interface LocalExpense {
   id: string
   expense_date: string
   category: ExpenseCategory
+  /** Set for overhead only (rent, wages, …); null for trip expenses. */
+  overhead_kind: OverheadKind | null
   delivery_id: string | null
   description: string | null
   currency: CurrencyCode
@@ -401,6 +411,7 @@ export type RpcName =
   | 'set_delivery_destination'
   | 'add_trip_expense'
   | 'delete_expense'
+  | 'add_overhead_expense'
   | 'cancel_delivery'
   | 'create_purchase_order'
   | 'send_purchase_order'
@@ -496,6 +507,9 @@ export class KiriDb extends Dexie {
     })
     this.version(4).stores({
       purchaseOrders: 'id, status, supplier_id, updated_at',
+    })
+    this.version(5).stores({
+      expenses: 'id, delivery_id, expense_date',
     })
   }
 }

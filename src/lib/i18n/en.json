@@ -27,7 +27,9 @@
     "customers": "Customers",
     "settings": "Settings",
     "deliveries": "Deliveries",
-    "purchasing": "Purchasing"
+    "purchasing": "Purchasing",
+    "expenses": "Expenses",
+    "reports": "Reports"
   },
   "role": {
     "owner": "Owner",
@@ -320,7 +322,8 @@
       "send_purchase_order": "Send purchase order",
       "cancel_purchase_order": "Cancel purchase order",
       "receive_goods": "Goods received",
-      "pay_supplier": "Supplier payment"
+      "pay_supplier": "Supplier payment",
+      "add_overhead_expense": "Overhead expense"
     }
   },
   "validation": {
@@ -508,6 +511,101 @@
     "unloading": "Unloading",
     "other": "Other",
     "overhead": "Overhead"
+  },
+  "period": {
+    "label": "Period",
+    "this_week": "This week",
+    "last_week": "Last week",
+    "this_month": "This month",
+    "last_month": "Last month",
+    "custom": "Dates",
+    "from": "From",
+    "to": "To",
+    "invalid": "Choose a first and a last day; the first day cannot be after the last."
+  },
+  "overhead": {
+    "rent": "Rent",
+    "wages": "Wages",
+    "utilities": "Utilities",
+    "maintenance": "Maintenance",
+    "other": "Other overhead"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "noAccess": "Expenses are for the owner and office.",
+    "addOverhead": "Add overhead expense",
+    "kind": "What for",
+    "date": "Date",
+    "dateInvalid": "Choose today or an earlier day.",
+    "description": "Note",
+    "descriptionExample": "e.g. Yard rent for March",
+    "filter": "Category",
+    "otherTrip": "Other trip costs",
+    "totals": "Totals",
+    "tripCosts": "Trip costs",
+    "list": "Expense list",
+    "count_one": "{{count}} expense",
+    "count_other": "{{count}} expenses",
+    "empty": "No expenses in this period.",
+    "trip": "Trip",
+    "removeOf": "Remove expense: {{name}}",
+    "removeTitle": "Remove this expense?",
+    "remove": "Remove",
+    "removeHint": "It no longer counts in the totals and reports. The record is kept in the history."
+  },
+  "reports": {
+    "title": "Reports",
+    "noAccess": "Reports are for the owner and office users who may see costs.",
+    "usdNote": "All figures in US dollars.",
+    "basisNote": "A sale counts on its invoice date; expenses count on the day they were paid.",
+    "report": "Report",
+    "tab": {
+      "pnl": "Profit & loss",
+      "product": "By product",
+      "customer": "By customer"
+    },
+    "exportCsv": "Export CSV",
+    "pnl": "Profit & loss",
+    "byProduct": "Profit by product",
+    "byCustomer": "Profit by customer",
+    "revenue": "Revenue",
+    "cogs": "Cost of materials",
+    "grossProfit": "Gross profit",
+    "tripCosts": "Trip costs",
+    "afterDeliveries": "Profit after deliveries",
+    "netProfit": "Net profit",
+    "invoiceCount_one": "{{count}} invoice",
+    "invoiceCount_other": "{{count}} invoices",
+    "ofRevenue": "{{pct}} of revenue",
+    "margin": "margin {{pct}}",
+    "marginPct": "Margin %",
+    "line": "Line",
+    "product": "Product",
+    "qtySold": "Sold",
+    "customer": "Customer",
+    "invoices": "Invoices",
+    "owed": "Owes now",
+    "discounts": "Discounts and rounding",
+    "customerNote": "Net profit is after the cost of materials and each invoice's share of its trip costs (by load weight). \"Owes now\" is the balance today, whatever the period.",
+    "empty": "Nothing sold in this period.",
+    "error": {
+      "forbidden": "You are not allowed to see reports.",
+      "offline": "No connection. Reports need the internet.",
+      "generic": "The report could not be loaded. Try again."
+    }
+  },
+  "dashboard": {
+    "title": "Business figures",
+    "openReports": "Reports",
+    "expenses": "Expenses",
+    "expensesHint": "trips + overhead",
+    "split": "Where the revenue goes",
+    "materials": "Materials",
+    "profit": "Profit",
+    "byType": "Expenses by type",
+    "toCollect": "Money to collect",
+    "owedSuppliers": "Owed to suppliers",
+    "recentDeliveries": "Recent deliveries"
   },
   "deliveries": {
     "title": "Deliveries",

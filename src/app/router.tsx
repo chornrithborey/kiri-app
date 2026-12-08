@@ -5,6 +5,7 @@ import { CustomersLayout } from '@/features/customers/CustomersLayout'
 import { DeliveriesLayout } from '@/features/deliveries/DeliveriesLayout'
 import { PlanDeliveryScreen } from '@/features/deliveries/PlanDeliveryScreen'
 import { TripDetailScreen } from '@/features/deliveries/TripDetailScreen'
+import { ExpensesScreen } from '@/features/expenses/ExpensesScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { InvoiceDetailScreen } from '@/features/invoices/InvoiceDetailScreen'
 import { InvoicePrintScreen } from '@/features/invoices/InvoicePrintScreen'
@@ -16,6 +17,7 @@ import { PurchaseOrderDetailScreen } from '@/features/purchasing/PurchaseOrderDe
 import { PurchaseOrderFormScreen } from '@/features/purchasing/PurchaseOrderFormScreen'
 import { PurchasingLayout } from '@/features/purchasing/PurchasingLayout'
 import { ReceiveGoodsScreen } from '@/features/purchasing/ReceiveGoodsScreen'
+import { ReportsScreen } from '@/features/reports/ReportsScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { TrucksScreen } from '@/features/settings/TrucksScreen'
 import { UsersScreen } from '@/features/settings/UsersScreen'
@@ -62,6 +64,8 @@ export const router = createBrowserRouter([
         element: <DeliveriesLayout />,
         children: [{ path: ':id', element: <TripDetailScreen /> }],
       },
+      { path: 'expenses', element: <ExpensesScreen /> },
+      { path: 'reports', element: <ReportsScreen /> },
       { path: 'purchasing/new', element: <PurchaseOrderFormScreen /> },
       { path: 'purchasing/:id/edit', element: <PurchaseOrderFormScreen /> },
       { path: 'purchasing/:id/receive', element: <ReceiveGoodsScreen /> },

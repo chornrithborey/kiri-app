@@ -252,6 +252,7 @@ const mapExpense = (r: Row): LocalExpense => ({
   id: str(r.id),
   expense_date: str(r.expense_date),
   category: r.category as LocalExpense['category'],
+  overhead_kind: (strOrNull(r.overhead_kind) as LocalExpense['overhead_kind']) ?? null,
   delivery_id: strOrNull(r.delivery_id),
   description: strOrNull(r.description),
   currency: r.currency as LocalExpense['currency'],
@@ -473,7 +474,7 @@ const PULLS: PullSpec<unknown>[] = [
     key: 'expenses',
     source: 'expenses',
     columns:
-      'id,expense_date,category,delivery_id,description,currency,amount_minor,fx_rate,' +
+      'id,expense_date,category,overhead_kind,delivery_id,description,currency,amount_minor,fx_rate,' +
       'base_cents,is_estimate,deleted_at,updated_at',
     cursorColumn: 'updated_at',
     idColumn: 'id',

@@ -90,6 +90,7 @@ async function buildExpense(
     id: input.id,
     expense_date: date,
     category: input.category,
+    overhead_kind: null,
     delivery_id: deliveryId,
     description: input.description,
     currency: input.currency,

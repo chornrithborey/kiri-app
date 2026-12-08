@@ -1,5 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ClipboardList, Package, PackageCheck, Settings, TriangleAlert, Truck, Users } from 'lucide-react'
+import {
+  ChartColumn,
+  ChevronRight,
+  ClipboardList,
+  Package,
+  PackageCheck,
+  Receipt,
+  Settings,
+  TriangleAlert,
+  Truck,
+  Users,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -7,6 +18,7 @@ import { useAuth, usePermissions } from '@/app/auth-context'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { canReceive, totalOwedCents } from '@/features/purchasing/purchasingUtils'
+import { Dashboard } from '@/features/reports/Dashboard'
 import { RateSheet } from '@/features/settings/RateSheet'
 import { db } from '@/lib/db/schema'
 import { waitingInvoices } from '@/lib/db/trips'
@@ -33,7 +45,15 @@ function Row({ to, icon, label, detail }: { to: string; icon: ReactNode; label: 
 export function HomeScreen() {
   const { t } = useTranslation()
   const { profile } = useAuth()
-  const { canViewCustomers, canSetRate, canPlanDeliveries, canReceiveGoods, canManagePurchasing } = usePermissions()
+  const {
+    canViewCustomers,
+    canSetRate,
+    canPlanDeliveries,
+    canReceiveGoods,
+    canManagePurchasing,
+    canManageExpenses,
+    canSeeReports,
+  } = usePermissions()
   const [rateOpen, setRateOpen] = useState(false)
   const [rateKey, setRateKey] = useState(0)
   const rate = useCurrentRate()
@@ -112,6 +132,8 @@ export function HomeScreen() {
           </Link>
         )}
 
+        {canSeeReports && <Dashboard />}
+
         <nav aria-label={t('home.shortcuts')} className="overflow-hidden rounded-2xl bg-white shadow-sm">
           <ul className="divide-y divide-slate-100">
             <Row
@@ -145,6 +167,12 @@ export function HomeScreen() {
                 label={t('nav.customers')}
                 detail={counts ? t('home.customerCount', { count: counts.customers }) : undefined}
               />
+            )}
+            {canManageExpenses && (
+              <Row to="/expenses" icon={<Receipt aria-hidden="true" className="size-5" />} label={t('nav.expenses')} />
+            )}
+            {canSeeReports && (
+              <Row to="/reports" icon={<ChartColumn aria-hidden="true" className="size-5" />} label={t('nav.reports')} />
             )}
             <Row to="/settings" icon={<Settings aria-hidden="true" className="size-5" />} label={t('nav.settings')} />
           </ul>

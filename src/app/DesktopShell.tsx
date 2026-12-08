@@ -1,4 +1,4 @@
-import { ClipboardList, FileText, Home, Package, Settings, Truck, Users } from 'lucide-react'
+import { ChartColumn, ClipboardList, FileText, Home, Package, Receipt, Settings, Truck, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
@@ -27,7 +27,7 @@ function Item({ to, end, icon, label }: { to: string; end?: boolean; icon: React
 export function DesktopShell() {
   const { t } = useTranslation()
   const { profile } = useAuth()
-  const { canViewCustomers, canUseInvoices, canReceiveGoods } = usePermissions()
+  const { canViewCustomers, canUseInvoices, canReceiveGoods, canManageExpenses, canSeeReports } = usePermissions()
   return (
     <div className="flex h-full">
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-100 p-3 print:hidden">
@@ -48,6 +48,12 @@ export function DesktopShell() {
           <Item to="/stock" icon={<Package aria-hidden="true" className="size-5" />} label={t('nav.stock')} />
           {canViewCustomers && (
             <Item to="/customers" icon={<Users aria-hidden="true" className="size-5" />} label={t('nav.customers')} />
+          )}
+          {canManageExpenses && (
+            <Item to="/expenses" icon={<Receipt aria-hidden="true" className="size-5" />} label={t('nav.expenses')} />
+          )}
+          {canSeeReports && (
+            <Item to="/reports" icon={<ChartColumn aria-hidden="true" className="size-5" />} label={t('nav.reports')} />
           )}
           <Item to="/settings" icon={<Settings aria-hidden="true" className="size-5" />} label={t('nav.settings')} />
         </nav>
