@@ -1,0 +1,99 @@
+/* Design tokens from the approved prototype. See docs/ui/design-system.md.
+   Tailwind v4: import this file in src/index.css after `@import "tailwindcss";`
+   (the @theme block turns tokens into utilities like bg-accent, text-muted, font-display). */
+
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap");
+
+@theme {
+  /* Text */
+  --color-ink: #17191c;
+  --color-ink-2: #3f444a;
+  --color-muted: #5b6168;
+  --color-faint: #9aa0a6;
+
+  /* Surfaces & lines */
+  --color-bg: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f6f7f8;
+  --color-track: #e5e7eb;
+  --color-line: #e3e5e8;
+  --color-line-2: #eef0f2;
+  --color-input: #cfd3d8;
+
+  /* Dark chrome (side menu, mobile header) */
+  --color-chrome: #16181b;
+  --color-chrome-2: #2a2d31;
+  --color-chrome-text: #c4c8cd;
+  --color-chrome-muted: #a3a8ae;
+
+  /* Accent */
+  --color-accent: #c2410c;
+  --color-accent-hover: #9a3412;
+  --color-accent-bright: #ea580c;
+  --color-accent-soft: #fff7ed;
+  --color-accent-soft-border: #fed7aa;
+  --color-accent-note: #6b4a2e;
+  --color-focus: #fb923c;
+
+  /* Status */
+  --color-good: #15803d;
+  --color-good-ink: #166534;
+  --color-good-soft: #dcfce7;
+  --color-good-panel: #f0fdf4;
+  --color-good-border: #bbf7d0;
+  --color-bad: #b91c1c;
+  --color-bad-ink: #991b1b;
+  --color-bad-soft: #fee2e2;
+  --color-bad-panel: #fef2f2;
+  --color-bad-border: #fecaca;
+  --color-warn-ink: #92400e;
+  --color-warn-soft: #fef3c7;
+  --color-info-ink: #1e40af;
+  --color-info-soft: #dbeafe;
+  --color-neutral-ink: #334155;
+  --color-neutral-soft: #eef0f2;
+
+  /* Expense categories */
+  --color-fuel: #ea580c;
+  --color-loading: #2563eb;
+  --color-unloading: #6366f1;
+  --color-other: #64748b;
+  --color-overhead: #9333ea;
+  --color-materials: #94a3b8;
+
+  /* Fonts */
+  --font-sans: "Inter", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-display: "Archivo", "Noto Sans Khmer", sans-serif;
+
+  /* Radius */
+  --radius-ctl: 8px;      /* desktop inputs & buttons */
+  --radius-ctl-m: 10px;   /* mobile inputs & buttons, number keys */
+  --radius-card: 12px;
+  --radius-card-m: 14px;
+  --radius-chip: 12px;
+  --radius-sheet: 20px;
+
+  /* Shadows */
+  --shadow-bar: 0 -6px 16px rgba(0, 0, 0, 0.06);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.14);
+  --shadow-knob: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-fab: 0 4px 12px rgba(194, 65, 12, 0.35);
+  --shadow-seg: 0 1px 3px rgba(0, 0, 0, 0.15);
+  --shadow-key: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+@layer base {
+  html, body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
+  body { font-size: 14px; line-height: 1.55; }
+  @media (max-width: 768px) { body { font-size: 15px; } }
+  h1, h2, h3 { font-family: var(--font-display); color: var(--color-ink); margin: 0; }
+  :lang(km) { line-height: 1.8; }
+  input, select, textarea { font-size: 16px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [role="radio"]:focus-visible {
+    outline: 3px solid var(--color-focus); outline-offset: 2px;
+  }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}

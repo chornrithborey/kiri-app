@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material sales – mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#17191c;font-size:15px}
+h1,h2,h3{font-family:Archivo,sans-serif;margin:0}
+a{color:#c2410c}a:hover{color:#9a3412}
+.cd{background:#fff;border:1px solid #e3e5e8;border-radius:14px}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt{font:600 15px Inter,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid #cfd3d8;background:#fff;color:#17191c;cursor:pointer;width:100%}
+.bt.pri{background:#c2410c;border-color:#c2410c;color:#fff}
+.in{font:16px Inter,sans-serif;min-height:48px;padding:0 12px;border:1px solid #cfd3d8;border-radius:10px;background:#fff;color:#17191c;width:100%;box-sizing:border-box}
+.lb{font-size:13px;font-weight:600;color:#5b6168;display:flex;flex-direction:column;gap:6px}
+.scr>*{flex-shrink:0}
+.tap{border:0;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fb923c;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #f3f4f6; overflow: hidden; position: relative">
+
+  <header style="background: #16181b; color: #fff; padding: 18px 16px 14px; display: flex; align-items: center; gap: 10px; flex: none">
+    <sc-if value="{{hasBack}}" hint-placeholder-val="{{false}}">
+      <button aria-label="Back" onClick="{{back}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #2a2d31; color: #fff; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button>
+    </sc-if>
+    <sc-if value="{{noBack}}" hint-placeholder-val="{{true}}">
+      <div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 8px; background: #ea580c; display: grid; place-items: center; font: 800 17px Archivo, sans-serif; color: #16181b">K</div>
+    </sc-if>
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 12px; color: #a3a8ae">{{crumb}}</div>
+      <h1 style="font-size: 21px; color: #fff; line-height: 1.15">{{title}}</h1>
+    </div>
+  </header>
+
+  <div class="scr" style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+
+    <!-- HOME -->
+    <sc-if value="{{isHome}}" hint-placeholder-val="{{true}}">
+      <div style="background: #16181b; color: #fff; border-radius: 16px; padding: 18px">
+        <div style="font-size: 13px; color: #c4c8cd">Net profit · Dec 1–7 · in US dollars</div>
+        <div class="n" style="font: 800 38px/1.1 Archivo, sans-serif; color: #4ade80; margin-top: 4px">{{net}}</div>
+        <div style="font-size: 13px; color: #c4c8cd; margin-top: 2px">{{netMargin}} of revenue</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px">
+          <sc-for list="{{mini}}" as="m" hint-placeholder-count="4">
+            <div style="background: #2a2d31; border-radius: 10px; padding: 10px 12px">
+              <div style="font-size: 12px; color: #c4c8cd">{{m.label}}</div>
+              <div class="n" style="font: 700 17px Archivo, sans-serif">{{m.value}}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <button class="cd tap" onClick="{{goNd}}" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff7ed; border-color: #fed7aa">
+        <span><b>{{waitCount}} orders waiting for a truck</b><br><span style="font-size: 13px; color: #6b4a2e">{{waitValue}} not yet delivered · tap to plan</span></span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button class="cd tap" onClick="{{goInv}}" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+        <span><b>{{dueTotal}} to collect</b><br><span style="font-size: 13px; color: #5b6168">{{dueCount}} unpaid or part-paid invoices</span></span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6168" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button class="cd tap" onClick="{{openRate}}" style="padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f0fdf4; border-color: #bbf7d0">
+        <span><span style="font-size: 12px; font-weight: 600; color: #166534">Today’s exchange rate · {{rateDate}}</span><br><b class="n" style="font-size: 18px">$1 = {{rateTxt}}</b></span>
+        <span style="font-size: 14px; font-weight: 600; color: #166534">Change</span>
+      </button>
+      <button class="cd tap" onClick="{{goStock}}" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+        <span><b>{{lowN}} materials low on stock</b><br><span style="font-size: 13px; color: #5b6168">{{toRecvN}} purchase orders to receive · {{owedSup}} owed to suppliers</span></span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6168" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button class="cd tap" onClick="{{goPl}}" style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+        <span><b>Profit &amp; loss</b><br><span style="font-size: 13px; color: #5b6168">This week’s full statement</span></span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6168" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <h2 style="font-size: 16px; margin-top: 4px">Recent trips</h2>
+      <sc-for list="{{trips}}" as="t" hint-placeholder-count="3">
+        <button class="cd tap" onClick="{{t.open}}" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><b>{{t.id}} · {{t.date}}</b><span style="background: {{t.sBg}}; color: {{t.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px">{{t.status}}</span></span>
+          <span style="font-size: 14px; font-weight: 600; color: #17191c">→ {{t.dest}} <span style="font-weight: 500; color: #5b6168">· {{t.nStops}}</span></span>
+          <span style="font-size: 13px; color: #5b6168">{{t.driver}} · {{t.nOrders}} orders · trip cost {{t.exp}}</span>
+          <span style="font-size: 14px">Profit <b class="n" style="color: {{t.pColor}}">{{t.profit}}</b></span>
+        </button>
+      </sc-for>
+    </sc-if>
+
+    <!-- INVOICE LIST -->
+    <sc-if value="{{isInv}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex: none; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-height: 44px">
+        <sc-for list="{{invPills}}" as="p" hint-placeholder-count="4">
+          <button onClick="{{p.go}}" style="flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <sc-for list="{{invRows}}" as="r" hint-placeholder-count="5">
+        <button class="cd tap" onClick="{{r.open}}" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><b>{{r.cust}}</b><b class="n">{{r.total}}</b></span>
+          <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%; font-size: 13px; color: #5b6168"><span>{{r.id}} · {{r.date}} · {{r.dlv}}</span><span style="background: {{r.sBg}}; color: {{r.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px">{{r.status}}</span></span>
+          <sc-if value="{{r.hasBal}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #991b1b; font-weight: 600">Balance {{r.bal}}</span></sc-if>
+        </button>
+      </sc-for>
+    </sc-if>
+
+    <!-- INVOICE DETAIL -->
+    <sc-if value="{{isInvD}}" hint-placeholder-val="{{false}}">
+      <div class="cd" style="padding: 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+          <div><div style="font-weight: 600">{{iv.cust}}</div><div style="font-size: 13px; color: #5b6168">Issued {{iv.date}} · {{iv.terms}}</div></div>
+          <span style="background: {{iv.sBg}}; color: {{iv.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px">{{iv.status}}</span>
+        </div>
+        <div style="border-top: 1px solid #e3e5e8">
+          <sc-for list="{{iv.lines}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef0f2">
+              <div><div style="font-weight: 500">{{l.name}}</div><div style="font-size: 13px; color: #5b6168">{{l.qtyTxt}}</div></div>
+              <div class="n" style="font-weight: 500">{{l.amt}}</div>
+            </div>
+          </sc-for>
+          <sc-for list="{{iv.extra}}" as="x" hint-placeholder-count="0">
+            <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eef0f2"><span>{{x.label}}</span><span class="n">{{x.amt}}</span></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between"><span>Total</span><b class="n">{{iv.total}}</b></div>
+        <div style="display: flex; justify-content: space-between; color: #5b6168"><span>Paid</span><span class="n">{{iv.paid}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><b>Balance due</b><span class="n" style="font: 700 24px Archivo, sans-serif">{{iv.bal}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168"><span>{{iv.rateTxt}}</span><span class="n">{{iv.alt}}</span></div>
+      </div>
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; background: #f9fafb">
+        <div style="font-size: 12px; font-weight: 600; color: #5b6168">Internal · not on the invoice</div>
+        <div style="display: flex; justify-content: space-between"><span>Materials cost</span><span class="n">{{iv.cogs}}</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Trip share {{iv.dlvTxt}}</span><span class="n">{{iv.alloc}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-weight: 700; color: {{iv.pColor}}"><span>Profit · {{iv.margin}}</span><span class="n">{{iv.profit}}</span></div>
+      </div>
+      <sc-if value="{{iv.canPay}}" hint-placeholder-val="{{true}}"><button class="bt pri" onClick="{{iv.pay}}">Record full payment · {{iv.bal}}</button></sc-if>
+      <button class="bt">Share invoice</button>
+    </sc-if>
+
+    <!-- NEW INVOICE -->
+    <sc-if value="{{isNi}}" hint-placeholder-val="{{false}}">
+      <div class="lb">Invoice currency
+        <div role="radiogroup" aria-label="Currency" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e5e7eb; border-radius: 12px; flex: none">
+          <sc-for list="{{niCurs}}" as="g" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{g.on}}" onClick="{{g.go}}" style="min-height: 44px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{g.bg}}; color: {{g.fg}}; box-shadow: {{g.sh}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="lb">Customer
+        <button onClick="{{openCust}}" class="cd tap" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px">
+          <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 50%; background: {{cs.avBg}}; color: #fff; display: grid; place-items: center; font: 700 15px Archivo, sans-serif">{{cs.ini}}</span>
+          <span style="flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 700; color: #17191c">{{cs.name}}</span><br><span style="font-size: 13px; font-weight: 500; color: {{cs.metaColor}}">{{cs.meta}}</span></span>
+          <span style="font-size: 14px; font-weight: 600; color: #c2410c">{{cs.action}}</span>
+        </button>
+      </div>
+      <sc-if value="{{cr.has}}" hint-placeholder-val="{{false}}"><div role="{{cr.role}}" style="border-radius: 12px; padding: 10px 12px; font-size: 13px; background: {{cr.bg}}; color: {{cr.fg}}; border: 1px solid {{cr.bd}}"><b>{{cr.title}}</b><br>{{cr.body}}</div></sc-if>
+      <h2 style="font-size: 16px; margin-top: 4px">Materials</h2>
+      <sc-if value="{{niEmpty}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 18px; border-radius: 14px; background: #fff; text-align: center; color: #5b6168; font-size: 14px">No items yet. Tap <b>Add item</b> to choose a material.</div>
+      </sc-if>
+      <sc-for list="{{niLines}}" as="l" hint-placeholder-count="2">
+        <div class="cd" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+          <button class="tap" onClick="{{l.edit}}" style="display: flex; justify-content: space-between; gap: 10px; background: transparent; padding: 0">
+            <span><b>{{l.name}}</b><br><span style="font-size: 13px; color: {{l.mColor}}">{{l.sub}}</span></span>
+            <b class="n" style="font-size: 16px">{{l.total}}</b>
+          </button>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button aria-label="{{l.decLabel}}" onClick="{{l.dec}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid #cfd3d8; background: #fff; color: #17191c; font-size: 24px; line-height: 1; cursor: pointer">{{l.decSym}}</button>
+            <span class="n" style="min-width: 84px; text-align: center; font: 700 17px Archivo, sans-serif">{{l.qTxt}}</span>
+            <button aria-label="Increase quantity" onClick="{{l.inc}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid #cfd3d8; background: #fff; color: #17191c; font-size: 24px; line-height: 1; cursor: pointer">+</button>
+            <button onClick="{{l.edit}}" style="margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #c2410c; font: 600 14px Inter, sans-serif; cursor: pointer">Edit</button>
+          </div>
+        </div>
+      </sc-for>
+      <button class="bt" onClick="{{openPick}}" style="border: 2px dashed #c2410c; color: #c2410c; background: #fff7ed">+ Add item</button>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <label class="lb" style="grid-column: span 2"><span>Discount ({{niSym}})</span><input class="in" type="number" inputmode="decimal" min="0" placeholder="0.00" value="{{ni.disc}}" onChange="{{setNi.disc}}"></label>
+        <label class="lb">Paid in dollars ($)<input class="in" type="number" inputmode="decimal" min="0" placeholder="0.00" value="{{ni.paidUsd}}" onChange="{{setNi.paidUsd}}"></label>
+        <label class="lb">Paid in riel (៛)<input class="in" type="number" inputmode="numeric" min="0" step="100" placeholder="0" value="{{ni.paidKhr}}" onChange="{{setNi.paidKhr}}"></label>
+        <div class="lb" style="grid-column: span 2"><span id="pay-method-label">Payment method</span>
+          <div role="radiogroup" aria-labelledby="pay-method-label" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{methodChips}}" as="m" hint-placeholder-count="4">
+              <button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="min-height: 48px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 8px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 2px solid {{m.bd}}; background: {{m.bg}}; color: #17191c; text-align: left">
+                <span aria-hidden="true" style="width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid {{m.dot}}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.fill}}"></span></span>{{m.label}}
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #5b6168">Gross profit before trip costs: <b style="color: {{niGpColor}}">{{niGp}} · {{niMargin}}</b></div>
+      <sc-if value="{{hasNiErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-weight: 600; font-size: 14px">{{niErr}}</div></sc-if>
+      <div style="height: 64px; flex: none"></div>
+    </sc-if>
+
+    <!-- TRIPS -->
+    <sc-if value="{{isTrips}}" hint-placeholder-val="{{false}}">
+      <button class="bt pri" onClick="{{goNd}}">+ Plan delivery · {{waitCount}} orders waiting</button>
+      <sc-for list="{{trips}}" as="t" hint-placeholder-count="3">
+        <button class="cd tap" onClick="{{t.open}}" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><b>{{t.id}} · {{t.date}}</b><span style="background: {{t.sBg}}; color: {{t.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px">{{t.status}}</span></span>
+          <span style="font-size: 14px; font-weight: 600; color: #17191c">→ {{t.dest}} <span style="font-weight: 500; color: #5b6168">· {{t.nStops}}</span></span>
+          <span style="font-size: 13px; color: #5b6168">{{t.truck}} · {{t.driver}}</span>
+          <span style="font-size: 13px; color: #5b6168">{{t.nOrders}} orders · revenue {{t.rev}} · trip cost {{t.exp}}</span>
+          <span style="font-size: 14px">Profit <b class="n" style="color: {{t.pColor}}">{{t.profit}}</b></span>
+        </button>
+      </sc-for>
+
+    </sc-if>
+
+    <!-- TRIP DETAIL -->
+    <sc-if value="{{isTrip}}" hint-placeholder-val="{{false}}">
+      <div style="font-size: 14px; color: #3f444a">{{tp.truck}} · Driver {{tp.driver}} · <span style="background: {{tp.sBg}}; color: {{tp.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px">{{tp.status}}</span></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{tp.stats}}" as="s" hint-placeholder-count="4">
+          <div class="cd" style="padding: 12px 14px"><div style="font-size: 12px; color: #5b6168; font-weight: 600">{{s.label}}</div><div class="n" style="font: 700 20px Archivo, sans-serif; color: {{s.color}}">{{s.value}}</div></div>
+        </sc-for>
+      </div>
+
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px"><h2 style="font-size: 16px">Route</h2><span style="font-size: 13px; font-weight: 600; color: {{tp.doneColor}}">{{tp.stopsDone}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; background: #f6f7f8">
+          <span style="display: flex; gap: 10px; align-items: center; color: #c2410c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span style="font-size: 13px; color: #5b6168">Destination<br><b style="font-size: 16px; color: #17191c">{{tp.prov}}</b></span></span>
+          <sc-if value="{{tp.canEditLoc}}" hint-placeholder-val="{{false}}"><button onClick="{{tp.editLoc}}" style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: #c2410c; font: 600 14px Inter, sans-serif; cursor: pointer">Change</button></sc-if>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center; min-height: 40px">
+          <span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #16181b; color: #fff; display: grid; place-items: center; font: 700 12px Archivo, sans-serif">W</span>
+          <span style="font-size: 14px"><b>Kiri warehouse</b> <span style="color: #5b6168">· start, loading</span></span>
+        </div>
+        <sc-for list="{{tp.stops}}" as="st" hint-placeholder-count="2">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #eef0f2">
+            <span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: {{st.dotBg}}; color: {{st.dotFg}}; display: grid; place-items: center; font: 700 13px Archivo, sans-serif">{{st.n}}</span>
+            <span style="flex: 1; min-width: 0"><b>{{st.cust}}</b><br><span style="font-size: 13px; color: #5b6168">{{st.site}}</span><br><span style="font-size: 12px; color: #5b6168">{{st.orders}}</span></span>
+            <sc-if value="{{st.canTick}}" hint-placeholder-val="{{false}}"><button onClick="{{st.tick}}" aria-pressed="{{st.pressed}}" style="min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid {{st.btnBd}}; background: {{st.btnBg}}; color: {{st.btnFg}}; font: 600 13px Inter, sans-serif; cursor: pointer; white-space: nowrap">{{st.btn}}</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="font-size: 16px">Log an expense</h2>
+        <div role="radiogroup" aria-label="Currency" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e5e7eb; border-radius: 12px; flex: none">
+          <sc-for list="{{neCurs}}" as="g" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{g.on}}" onClick="{{g.go}}" style="min-height: 44px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{g.bg}}; color: {{g.fg}}; box-shadow: {{g.sh}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+            <button onClick="{{c.pick}}" style="min-height: 48px; border-radius: 10px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px">
+          <label class="lb">Amount ({{neSym}})<input class="in" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="{{ne.amt}}" onChange="{{setNe.amt}}"></label>
+          <label class="lb">Note<input class="in" placeholder="e.g. Diesel 40 L" value="{{ne.note}}" onChange="{{setNe.note}}"></label>
+        </div>
+        <button class="bt pri" onClick="{{addExp}}">Add {{ne.cat}} expense</button>
+      </div>
+
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="font-size: 16px">Trip expenses · {{tp.exp}}</h2>
+        <sc-for list="{{tp.exps}}" as="e" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="background: {{e.bg}}; color: {{e.fg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; min-width: 72px; text-align: center">{{e.cat}}</span>
+            <span style="flex: 1; min-width: 0; font-size: 13px; color: #3f444a">{{e.note}}</span>
+            <b class="n">{{e.amt}}</b>
+            <button aria-label="Remove expense" onClick="{{e.remove}}" style="width: 40px; height: 40px; border: 0; background: transparent; color: #5b6168; cursor: pointer; font-size: 18px">×</button>
+          </div>
+        </sc-for>
+      </div>
+
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="font-size: 16px">Orders on this truck</h2>
+        <div style="font-size: 12px; color: #5b6168; margin-top: -4px">{{tp.loadTxt}}</div>
+        <sc-for list="{{tp.orders}}" as="o" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #eef0f2">
+            <div><div style="font-weight: 600">{{o.cust}}</div><div style="font-size: 13px; color: #5b6168">{{o.id}} · {{o.kg}} · trip share {{o.alloc}}</div></div>
+            <div style="text-align: right"><div class="n">{{o.rev}}</div><div class="n" style="font-size: 13px; font-weight: 600; color: {{o.pColor}}">{{o.profit}}</div></div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{tp.canStart}}" hint-placeholder-val="{{false}}"><button class="bt pri" onClick="{{tp.start}}">Start trip · truck leaves</button></sc-if>
+      <sc-if value="{{tp.canDeliver}}" hint-placeholder-val="{{false}}"><button class="bt pri" onClick="{{tp.deliver}}">Mark as delivered</button></sc-if>
+    </sc-if>
+
+    <!-- PLAN DELIVERY -->
+    <sc-if value="{{isNd}}" hint-placeholder-val="{{false}}">
+      <h2 style="font-size: 16px">Truck</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ndTrucks}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.pick}}" style="min-height: 60px; border-radius: 12px; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #17191c; font: 600 14px Inter, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">{{c.label}}<span style="font-size: 12px; font-weight: 500; color: #5b6168">{{c.sub}}</span></button>
+        </sc-for>
+      </div>
+      <h2 style="font-size: 16px">Driver</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ndDrivers}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.pick}}" style="min-height: 48px; border-radius: 12px; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #17191c; font: 600 14px Inter, sans-serif">{{c.label}}</button>
+        </sc-for>
+      </div>
+      <h2 style="font-size: 16px">Date</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ndDates}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.pick}}" style="min-height: 56px; border-radius: 12px; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #17191c; font: 600 14px Inter, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">{{c.label}}<span style="font-size: 12px; font-weight: 500; color: #5b6168">{{c.sub}}</span></button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px">
+        <h2 style="font-size: 16px">Orders to load</h2>
+        <sc-if value="{{ndHasOrders}}" hint-placeholder-val="{{true}}"><button onClick="{{ndAll}}" style="min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: #c2410c; font: 600 14px Inter, sans-serif; cursor: pointer">{{ndAllLabel}}</button></sc-if>
+      </div>
+      <sc-if value="{{ndNoOrders}}" hint-placeholder-val="{{false}}"><div style="padding: 18px; border-radius: 14px; background: #fff; text-align: center; color: #5b6168; font-size: 14px">Every invoiced order is already on a truck.</div></sc-if>
+      <sc-for list="{{ndOrders}}" as="o" hint-placeholder-count="2">
+        <button onClick="{{o.toggle}}" role="checkbox" aria-checked="{{o.checkedTxt}}" class="tap" style="display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; border: 2px solid {{o.bd}}; background: {{o.bg}}">
+          <span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid {{o.boxBd}}; background: {{o.boxBg}}; color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 800">{{o.tick}}</span>
+          <span style="flex: 1; min-width: 0"><b>{{o.cust}}</b><br><span style="font-size: 13px; color: #5b6168">{{o.id}} · {{o.items}}</span></span>
+          <b class="n">{{o.rev}}</b>
+        </button>
+      </sc-for>
+      <sc-if value="{{ndHasSel}}" hint-placeholder-val="{{false}}">
+        <div class="cd" style="padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+          <div style="font-size: 12px; font-weight: 600; color: #5b6168">On this truck</div>
+          <div style="font-weight: 600">{{ndLoad}}</div>
+          <div style="color: #5b6168">{{ndDrops}}</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ndHasSel}}" hint-placeholder-val="{{false}}">
+        <h2 style="font-size: 16px; margin-top: 4px">Destination &amp; stops</h2>
+        <button class="cd tap" onClick="{{ndProv.edit}}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px">
+          <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: #fff7ed; color: #c2410c; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span>
+          <span style="flex: 1; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: #5b6168">Destination province / city</span><br><b style="font-size: 16px">{{ndProv.name}}</b><br><span style="font-size: 12px; color: #5b6168">{{ndProv.src}}</span></span>
+          <span style="color: #c2410c; font-weight: 600; font-size: 14px">Change</span>
+        </button>
+        <div style="font-size: 12px; color: #5b6168; margin-top: -6px">Exact map location will come in a later version.</div>
+        <div class="cd" style="padding: 6px 14px">
+          <sc-for list="{{ndStops}}" as="st" hint-placeholder-count="2">
+            <div style="display: flex; gap: 10px; align-items: center; min-height: 60px; border-bottom: 1px solid #eef0f2">
+              <span aria-hidden="true" style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #c2410c; color: #fff; display: grid; place-items: center; font: 700 13px Archivo, sans-serif">{{st.n}}</span>
+              <span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{st.cust}}</b><br><span style="font-size: 12px; color: #5b6168">{{st.site}}</span></span>
+              <button aria-label="Move stop up" onClick="{{st.up}}" disabled="{{st.noUp}}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #e3e5e8; background: #fff; cursor: pointer; opacity: {{st.upOp}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 15l6-6 6 6"></path></svg></button>
+              <button aria-label="Move stop down" onClick="{{st.down}}" disabled="{{st.noDown}}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #e3e5e8; background: #fff; cursor: pointer; opacity: {{st.downOp}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+            </div>
+          </sc-for>
+          <div style="font-size: 12px; color: #5b6168; padding: 8px 0">Drop-off order for the driver. Use the arrows to change it.</div>
+        </div>
+      </sc-if>
+
+      <h2 style="font-size: 16px; margin-top: 4px">Trip costs</h2>
+      <div role="radiogroup" aria-label="Currency" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e5e7eb; border-radius: 12px; flex: none">
+          <sc-for list="{{ndCurs}}" as="g" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{g.on}}" onClick="{{g.go}}" style="min-height: 44px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{g.bg}}; color: {{g.fg}}; box-shadow: {{g.sh}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ndCosts}}" as="c" hint-placeholder-count="4">
+          <button onClick="{{c.open}}" style="min-height: 64px; padding: 8px 14px; border-radius: 12px; cursor: pointer; text-align: left; border: 1px solid #cfd3d8; background: #fff; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+            <span style="font-size: 12px; font-weight: 600; color: {{c.ink}}">{{c.label}}</span>
+            <span class="n" style="font: 700 20px Archivo, sans-serif; color: {{c.valInk}}">{{c.value}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #5b6168">Estimates are fine — drivers can update them from the trip while on the road.</div>
+      <sc-if value="{{hasNdErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-weight: 600; font-size: 14px">{{ndErr}}</div></sc-if>
+      <div style="height: 64px; flex: none"></div>
+    </sc-if>
+
+    <!-- STOCK & PURCHASES -->
+    <sc-if value="{{isStock}}" hint-placeholder-val="{{false}}">
+      <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e5e7eb; border-radius: 12px">
+        <sc-for list="{{segs}}" as="g" hint-placeholder-count="2">
+          <button role="tab" onClick="{{g.go}}" style="min-height: 44px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{g.bg}}; color: {{g.fg}}; box-shadow: {{g.sh}}">{{g.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{segPo}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="cd" style="padding: 12px 14px"><div style="font-size: 12px; color: #5b6168; font-weight: 600">To receive</div><div style="font: 700 22px Archivo, sans-serif; color: #1e40af">{{toRecvN}} orders</div></div>
+          <div class="cd" style="padding: 12px 14px"><div style="font-size: 12px; color: #5b6168; font-weight: 600">Owed to suppliers</div><div class="n" style="font: 700 22px Archivo, sans-serif; color: #9a3412">{{owedSup}}</div></div>
+        </div>
+        <button class="bt pri" onClick="{{goNpo}}">+ New purchase order</button>
+        <sc-for list="{{poCards}}" as="c" hint-placeholder-count="4">
+          <button class="cd tap" onClick="{{c.open}}" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 5px">
+            <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><b>{{c.sup}}</b><b class="n">{{c.total}}</b></span>
+            <span style="font-size: 13px; color: #3f444a">{{c.items}}</span>
+            <span style="display: flex; justify-content: space-between; gap: 8px; width: 100%; font-size: 13px; color: #5b6168"><span>{{c.id}} · {{c.when}}</span><span style="background: {{c.sBg}}; color: {{c.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px">{{c.status}}</span></span>
+            <sc-if value="{{c.owe}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; font-weight: 600; color: #9a3412">{{c.oweTxt}}</span></sc-if>
+          </button>
+        </sc-for>
+      </sc-if>
+      <sc-if value="{{segSt}}" hint-placeholder-val="{{false}}">
+        <sc-for list="{{stockCards}}" as="c" hint-placeholder-count="5">
+          <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: {{c.tint}}; color: {{c.ink}}; display: grid; place-items: center; font: 800 15px Archivo, sans-serif">{{c.abbr}}</span>
+              <div style="flex: 1; min-width: 0"><b>{{c.name}}</b><div style="font-size: 12px; color: #5b6168">{{c.sub}}</div></div>
+              <div class="n" style="font: 700 18px Archivo, sans-serif; color: {{c.barC}}">{{c.on}}</div>
+            </div>
+            <div aria-hidden="true" style="position: relative; height: 8px; border-radius: 4px; background: #eef0f2">
+              <div style="height: 8px; border-radius: 4px; width: {{c.w}}; background: {{c.barC}}"></div>
+              <div style="position: absolute; top: -3px; left: {{c.mark}}; width: 2px; height: 14px; background: #17191c"></div>
+            </div>
+            <sc-if value="{{c.low}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                <span style="font-size: 13px; font-weight: 600; color: #991b1b">Below reorder level</span>
+                <button class="bt" onClick="{{c.reorder}}" style="width: auto; min-height: 44px; color: #c2410c; border-color: #fed7aa; background: #fff7ed">Reorder {{c.suggest}}</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div style="font-size: 12px; color: #5b6168">Big number = available (on hand − reserved on saved invoices). Stock leaves on hand when a trip is marked delivered. The black mark is the reorder level.</div>
+      </sc-if>
+    </sc-if>
+
+    <!-- PURCHASE ORDER DETAIL -->
+    <sc-if value="{{isPod}}" hint-placeholder-val="{{false}}">
+      <div class="cd" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: flex-start">
+          <div><div style="font-weight: 600">{{pv.sup}}</div><div style="font-size: 13px; color: #5b6168">Ordered {{pv.date}} · {{pv.when}}</div><div style="font-size: 13px; color: #5b6168">{{pv.terms}}</div></div>
+          <span style="background: {{pv.sBg}}; color: {{pv.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px">{{pv.status}}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{pv.steps}}" as="t" hint-placeholder-count="3">
+            <div><div style="height: 6px; border-radius: 3px; background: {{t.c}}"></div><div style="font-size: 12px; margin-top: 4px; color: {{t.ink}}; font-weight: 600">{{t.label}}</div></div>
+          </sc-for>
+        </div>
+      </div>
+      <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{pv.lines}}" as="l" hint-placeholder-count="2">
+          <div style="display: flex; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #eef0f2">
+            <div><div style="font-weight: 600">{{l.name}}</div><div style="font-size: 13px; color: #5b6168">{{l.qty}}</div><div style="font-size: 12px; color: #3f444a">{{l.lu}}</div></div>
+            <b class="n">{{l.amt}}</b>
+          </div>
+        </sc-for>
+        <div style="display: flex; justify-content: space-between"><span>Materials</span><span class="n">{{pv.sub}}</span></div>
+        <sc-for list="{{pv.landed}}" as="x" hint-placeholder-count="2">
+          <div style="display: flex; justify-content: space-between; color: #3f444a"><span>{{x.label}}</span><span class="n">{{x.amt}}</span></div>
+        </sc-for>
+        <div style="display: flex; justify-content: space-between; font-weight: 700; border-top: 1px solid #e3e5e8; padding-top: 8px"><span>Total cost</span><span class="n">{{pv.total}}</span></div>
+        <div style="display: flex; justify-content: space-between; color: #5b6168"><span>Paid</span><span class="n">{{pv.paid}}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><b>We still owe</b><span class="n" style="font: 700 22px Archivo, sans-serif; color: {{pv.balColor}}">{{pv.bal}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168"><span>{{pv.rateTxt}}</span><span class="n">{{pv.alt}}</span></div>
+      </div>
+      <sc-if value="{{pv.isReceived}}" hint-placeholder-val="{{false}}"><div style="background: #f0fdf4; color: #166534; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 500">{{pv.recvNote}}</div></sc-if>
+      <sc-if value="{{pv.canSend}}" hint-placeholder-val="{{false}}"><button class="bt pri" onClick="{{pv.send}}">Send to supplier</button></sc-if>
+      <sc-if value="{{pv.canReceive}}" hint-placeholder-val="{{true}}"><button class="bt pri" onClick="{{pv.startRcv}}">Receive goods</button></sc-if>
+      <sc-if value="{{pv.canPay}}" hint-placeholder-val="{{true}}"><button class="bt" onClick="{{pv.pay}}">Pay supplier {{pv.bal}}</button></sc-if>
+    </sc-if>
+
+    <!-- RECEIVE GOODS -->
+    <sc-if value="{{isRcv}}" hint-placeholder-val="{{false}}">
+      <div style="font-size: 14px; color: #3f444a">Count what came off the truck from <b>{{pv.sup}}</b>. Lower the number if anything is short or damaged.</div>
+      <sc-for list="{{rcvLines}}" as="l" hint-placeholder-count="2">
+        <div class="cd" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><b>{{l.name}}</b><span style="background: {{l.sBg}}; color: {{l.sC}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap">{{l.state}}</span></div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button aria-label="Fewer received" onClick="{{l.dec}}" style="width: 56px; height: 56px; flex: none; border-radius: 14px; border: 1px solid #cfd3d8; background: #fff; font-size: 26px; cursor: pointer">−</button>
+            <div style="flex: 1; text-align: center"><div style="font-size: 12px; color: #5b6168; font-weight: 600">Received</div><div class="n" style="font: 800 28px/1.1 Archivo, sans-serif">{{l.got}}</div></div>
+            <button aria-label="More received" onClick="{{l.inc}}" style="width: 56px; height: 56px; flex: none; border-radius: 14px; border: 1px solid #cfd3d8; background: #fff; font-size: 26px; cursor: pointer">+</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #5b6168"><span>{{l.ordered}}</span><button onClick="{{l.all}}" style="min-height: 40px; border: 0; background: transparent; color: #c2410c; font: 600 14px Inter, sans-serif; cursor: pointer">All arrived</button></div>
+        </div>
+      </sc-for>
+      <sc-if value="{{rcvHasShort}}" hint-placeholder-val="{{false}}">
+        <div class="lb">Missing goods
+          <div role="radiogroup" aria-label="What to do with missing goods" style="display: grid; gap: 8px">
+            <sc-for list="{{shortOpts}}" as="o" hint-placeholder-count="2">
+              <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="text-align: left; min-height: 56px; padding: 10px 12px; border-radius: 12px; border: 2px solid {{o.bd}}; background: {{o.bg}}; font: 600 15px Inter, sans-serif; color: #17191c; cursor: pointer">{{o.label}}<br><span style="font-size: 13px; color: #5b6168; font-weight: 500">{{o.sub}}</span></button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      <div class="cd" style="padding: 12px 14px; font-size: 14px; display: flex; justify-content: space-between"><span>{{rcvDone}}</span><b style="color: {{rcvColor}}">{{rcvFlag}}</b></div>
+      <button class="bt pri" onClick="{{confirmRcv}}">Confirm &amp; add to stock</button>
+    </sc-if>
+
+    <!-- NEW PURCHASE ORDER -->
+    <sc-if value="{{isNpo}}" hint-placeholder-val="{{false}}">
+      <div class="lb">Supplier bills in
+        <div role="radiogroup" aria-label="Currency" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #e5e7eb; border-radius: 12px; flex: none">
+          <sc-for list="{{npCurs}}" as="g" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{g.on}}" onClick="{{g.go}}" style="min-height: 44px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: {{g.bg}}; color: {{g.fg}}; box-shadow: {{g.sh}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <label class="lb">Supplier
+        <select class="in" value="{{np.sup}}" onChange="{{setNp.sup}}"><option>Siam Cement Distributor</option><option>Mekong Sand &amp; Gravel</option><option>Asia Steel Trading</option><option>Kampot Brick Factory</option></select>
+      </label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <label class="lb">Expected<input class="in" value="{{np.exp}}" onChange="{{setNp.exp}}"></label>
+        <label class="lb">Terms<select class="in" value="{{np.terms}}" onChange="{{setNp.terms}}"><option>Pay on delivery</option><option>Pay in advance</option><option>Credit 15 days</option><option>Credit 30 days</option></select></label>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px">
+        <h2 style="font-size: 16px">Materials</h2>
+        <sc-if value="{{hasLowAdd}}" hint-placeholder-val="{{true}}"><button onClick="{{addLow}}" style="min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid #fed7aa; background: #fff7ed; color: #9a3412; font: 600 13px Inter, sans-serif; cursor: pointer">+ {{lowAddN}} low-stock</button></sc-if>
+      </div>
+      <sc-if value="{{npEmpty}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 18px; border-radius: 14px; background: #fff; text-align: center; color: #5b6168; font-size: 14px">No materials yet. Add them one by one or tap <b>low-stock</b>.</div>
+      </sc-if>
+      <sc-for list="{{npLines}}" as="l" hint-placeholder-count="1">
+        <div class="cd" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+          <button class="tap" onClick="{{l.edit}}" style="display: flex; justify-content: space-between; gap: 10px; background: transparent; padding: 0">
+            <span><b>{{l.name}}</b><br><span style="font-size: 13px; color: #5b6168">{{l.sub}}</span></span>
+            <b class="n" style="font-size: 16px">{{l.total}}</b>
+          </button>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button aria-label="{{l.decLabel}}" onClick="{{l.dec}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid #cfd3d8; background: #fff; color: #17191c; font-size: 24px; line-height: 1; cursor: pointer">{{l.decSym}}</button>
+            <span class="n" style="min-width: 84px; text-align: center; font: 700 17px Archivo, sans-serif">{{l.qTxt}}</span>
+            <button aria-label="Increase quantity" onClick="{{l.inc}}" style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid #cfd3d8; background: #fff; color: #17191c; font-size: 24px; line-height: 1; cursor: pointer">+</button>
+            <button onClick="{{l.edit}}" style="margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #c2410c; font: 600 14px Inter, sans-serif; cursor: pointer">Edit</button>
+          </div>
+        </div>
+      </sc-for>
+      <button class="bt" onClick="{{openPickNp}}" style="border: 2px dashed #c2410c; color: #c2410c; background: #fff7ed">+ Add material</button>
+      <h2 style="font-size: 16px; margin-top: 4px">Landed costs &amp; payment</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <label class="lb">Transport ({{npSym}})<input class="in" type="number" inputmode="decimal" min="0" placeholder="0.00" value="{{np.transport}}" onChange="{{setNp.transport}}"></label>
+        <label class="lb">Unloading ({{npSym}})<input class="in" type="number" inputmode="decimal" min="0" placeholder="0.00" value="{{np.unloading}}" onChange="{{setNp.unloading}}"></label>
+        <label class="lb" style="grid-column: span 2">Paid now ({{npSym}})<input class="in" type="number" inputmode="decimal" min="0" placeholder="0" value="{{np.paid}}" onChange="{{setNp.paid}}"></label>
+      </div>
+      <div style="font-size: 13px; color: #5b6168">Transport and unloading are added to the materials’ cost, split by value.</div>
+      <sc-if value="{{hasNpErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-weight: 600; font-size: 14px">{{npErr}}</div></sc-if>
+      <div style="height: 64px; flex: none"></div>
+    </sc-if>
+
+    <!-- P&L -->
+    <sc-if value="{{isPl}}" hint-placeholder-val="{{false}}">
+      <div class="cd" style="padding: 16px">
+        <sc-for list="{{pl}}" as="l" hint-placeholder-count="10">
+          <div style="display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; padding-left: {{l.indent}}; border-top: {{l.rule}}; font-weight: {{l.weight}}; color: {{l.color}}; font-size: {{l.size}}"><span>{{l.label}}</span><span class="n">{{l.value}}</span></div>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #5b6168">Dec 1–7, 2026. Full reports by product and customer are on the desktop app.</div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{isNi}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 72px; background: #fff; border-top: 1px solid #e3e5e8; padding: 10px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 -6px 16px rgba(0,0,0,.06)">
+      <div style="flex: 1"><div style="font-size: 12px; color: #5b6168">Total · {{niAlt}}</div><div class="n" style="font: 700 22px Archivo, sans-serif">{{niTotal}}</div></div>
+      <button class="bt pri" onClick="{{openReview}}" style="width: auto">Review &amp; save</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isNd}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 72px; background: #fff; border-top: 1px solid #e3e5e8; padding: 10px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 -6px 16px rgba(0,0,0,.06)">
+      <div style="flex: 1; min-width: 0"><div style="font-size: 12px; color: #5b6168">{{ndSelN}} orders · trip cost {{ndCost}}</div><div class="n" style="font: 700 20px Archivo, sans-serif; color: {{ndProfitColor}}">Profit {{ndProfit}}</div></div>
+      <button class="bt pri" onClick="{{saveNd}}" style="width: auto">Save trip</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isNpo}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 0; right: 0; bottom: 72px; background: #fff; border-top: 1px solid #e3e5e8; padding: 10px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 -6px 16px rgba(0,0,0,.06)">
+      <div style="flex: 1"><div style="font-size: 12px; color: #5b6168">{{npId}} · owe {{npOwe}} · {{npAlt}}</div><div class="n" style="font: 700 22px Archivo, sans-serif">{{npTotal}}</div></div>
+      <button class="bt pri" onClick="{{saveNp}}" style="width: auto">Send order</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; background: rgba(15,17,20,.45); display: flex; flex-direction: column; justify-content: flex-end; z-index: 5">
+      <button aria-label="Close" onClick="{{closeSheet}}" style="flex: 1; min-height: 60px; border: 0; background: transparent; cursor: pointer"></button>
+      <div role="dialog" aria-label="{{sheetLabel}}" style="background: #fff; border-radius: 20px 20px 0 0; padding: 8px 16px 22px; max-height: 720px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+        <div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #d5d8dc; align-self: center"></div>
+
+        <sc-if value="{{isPick}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="font-size: 19px">Choose material</h2><button aria-label="Close" onClick="{{closeSheet}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font-size: 20px; cursor: pointer">×</button></div>
+          <input class="in" type="search" aria-label="Search products" placeholder="Search cement, sand, rebar…" value="{{search}}" onChange="{{setSearch}}">
+          <sc-for list="{{prods}}" as="p" hint-placeholder-count="5">
+            <button class="tap" onClick="{{p.pick}}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border: 1px solid #e3e5e8; border-radius: 12px">
+              <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: {{p.tint}}; color: {{p.ink}}; display: grid; place-items: center; font: 800 15px Archivo, sans-serif">{{p.abbr}}</span>
+              <span style="flex: 1; min-width: 0"><b>{{p.name}}</b><br><span style="font-size: 13px; color: #5b6168">{{p.sub}}</span></span>
+              <sc-if value="{{p.onInv}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 600; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 999px; white-space: nowrap">{{p.onTxt}}</span></sc-if>
+            </button>
+          </sc-for>
+          <sc-if value="{{noProds}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; text-align: center; color: #5b6168">No material matches “{{search}}”.</div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{isQty}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <sc-if value="{{sh.canBack}}" hint-placeholder-val="{{true}}"><button aria-label="Back to materials" onClick="{{sheetBack}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button></sc-if>
+            <div style="flex: 1; min-width: 0"><h2 style="font-size: 19px">{{sh.name}}</h2><div style="font-size: 13px; color: #5b6168">{{sh.subTxt}}</div></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button aria-label="Decrease quantity" onClick="{{sh.dec}}" style="width: 56px; height: 64px; flex: none; border-radius: 14px; border: 1px solid #cfd3d8; background: #fff; font-size: 28px; cursor: pointer">−</button>
+            <button onClick="{{sh.focusQ}}" aria-label="Quantity, {{sh.qShow}} {{sh.unit}}" style="flex: 1; min-width: 0; height: 64px; border-radius: 14px; cursor: pointer; border: 2px solid {{sh.qBd}}; background: {{sh.qBg}}; display: flex; flex-direction: column; align-items: center; justify-content: center">
+              <span style="font-size: 11px; font-weight: 600; color: #5b6168">Quantity ({{sh.unit}})</span>
+              <span class="n" style="font: 800 30px/1.1 Archivo, sans-serif; color: {{sh.qInk}}">{{sh.qShow}}<span style="display: {{sh.qCaret}}; width: 2px; height: 26px; background: #c2410c; margin-left: 3px; vertical-align: -3px"></span></span>
+            </button>
+            <button aria-label="Increase quantity" onClick="{{sh.inc}}" style="width: 56px; height: 64px; flex: none; border-radius: 14px; border: 0; background: #c2410c; color: #fff; font-size: 28px; cursor: pointer">+</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{sh.chips}}" as="c" hint-placeholder-count="4">
+              <button onClick="{{c.set}}" style="min-height: 40px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+          <button onClick="{{sh.focusP}}" aria-label="Unit price, {{sh.prShow}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 14px; border-radius: 12px; cursor: pointer; text-align: left; border: 2px solid {{sh.pBd}}; background: {{sh.pBg}}">
+            <span><span style="display: block; font-size: 11px; font-weight: 600; color: #5b6168">{{sh.prLabel}}</span><span style="font-size: 12px; color: {{sh.mColor}}">{{sh.mTxt}}</span></span>
+            <span class="n" style="font: 700 20px Archivo, sans-serif; color: #17191c">{{sh.prShow}}<span style="display: {{sh.pCaret}}; width: 2px; height: 18px; background: #c2410c; margin-left: 3px; vertical-align: -2px"></span></span>
+          </button>
+          <div role="group" aria-label="Number pad" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #f3f4f6; padding: 6px; border-radius: 14px">
+            <sc-for list="{{sh.keys}}" as="k" hint-placeholder-count="12">
+              <button onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 50px; border: 0; border-radius: 10px; cursor: pointer; font: 600 22px Archivo, sans-serif; color: #17191c; background: {{k.bg}}; box-shadow: 0 1px 0 rgba(0,0,0,.12)">{{k.label}}</button>
+            </sc-for>
+          </div>
+          <button class="bt pri" onClick="{{sh.confirm}}" disabled="{{sh.disabled}}" style="opacity: {{sh.op}}">{{sh.cta}}</button>
+          <sc-if value="{{sh.canRemove}}" hint-placeholder-val="{{false}}"><button class="bt" onClick="{{sh.remove}}" style="color: #b91c1c; border-color: #fecaca">Remove from invoice</button></sc-if>
+        </sc-if>
+        <sc-if value="{{isProv}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="font-size: 19px">Province / city</h2><button aria-label="Close" onClick="{{closeSheet}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font-size: 20px; cursor: pointer">×</button></div>
+          <input class="in" type="search" aria-label="Search provinces" placeholder="Search province or city" value="{{lp.q}}" onChange="{{lp.setQ}}">
+          <sc-if value="{{lp.hasSuggest}}" hint-placeholder-val="{{true}}">
+            <div style="font-size: 12px; font-weight: 600; color: #5b6168">From this trip’s customers</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{lp.suggest}}" as="c" hint-placeholder-count="1">
+                <button onClick="{{c.pick}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #17191c">{{c.name}}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="font-size: 12px; font-weight: 600; color: #5b6168">{{lp.listLabel}}</div>
+          <div role="listbox" aria-label="Provinces" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{lp.list}}" as="c" hint-placeholder-count="10">
+              <button role="option" aria-selected="{{c.selTxt}}" onClick="{{c.pick}}" style="min-height: 48px; padding: 0 12px; border-radius: 10px; text-align: left; font: 500 14px Inter, sans-serif; cursor: pointer; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #17191c">{{c.name}}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{lp.none}}" hint-placeholder-val="{{false}}"><div style="padding: 12px; text-align: center; color: #5b6168">No province matches “{{lp.q}}”.</div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="font-size: 19px">Review invoice</h2><button aria-label="Close" onClick="{{closeSheet}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font-size: 20px; cursor: pointer">×</button></div>
+          <div style="font-size: 13px; color: #5b6168; margin-top: -6px">Check everything, then slide to save as {{rv.id}}.</div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f6f7f8">
+            <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 50%; background: #16181b; color: #fff; display: grid; place-items: center; font: 700 14px Archivo, sans-serif">{{rv.ini}}</span>
+            <span style="flex: 1; min-width: 0"><b>{{rv.cust}}</b><br><span style="font-size: 13px; color: #5b6168">{{rv.contact}}</span></span>
+          </div>
+          <div style="border: 1px solid #e3e5e8; border-radius: 12px; padding: 4px 14px">
+            <sc-for list="{{rv.lines}}" as="l" hint-placeholder-count="2">
+              <div style="display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0f2">
+                <span><span style="font-weight: 600; font-size: 14px">{{l.name}}</span><br><span style="font-size: 13px; color: #5b6168">{{l.qty}}</span></span>
+                <span class="n" style="font-weight: 600">{{l.amt}}</span>
+              </div>
+            </sc-for>
+            <sc-for list="{{rv.extra}}" as="x" hint-placeholder-count="1">
+              <div style="display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef0f2; font-size: 14px; color: #3f444a"><span>{{x.label}}</span><span class="n">{{x.amt}}</span></div>
+            </sc-for>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 6px"><b>Total</b><span class="n" style="font: 800 26px Archivo, sans-serif">{{rv.total}}</span></div>
+            <div style="display: flex; justify-content: space-between; padding: 2px 0; font-size: 14px; color: #3f444a"><span>Paid now · {{rv.method}}</span><span class="n">{{rv.paid}}</span></div>
+            <div style="display: flex; justify-content: space-between; padding: 2px 0 10px; font-size: 14px; font-weight: 700; color: {{rv.balColor}}"><span>Balance due · {{rv.terms}}</span><span class="n">{{rv.bal}}</span></div>
+            <div style="display: flex; justify-content: space-between; padding: 0 0 10px; font-size: 12px; color: #5b6168; margin-top: -6px"><span>{{rv.rateTxt}}</span><span class="n">{{rv.alt}}</span></div>
+          </div>
+          <sc-if value="{{cr.has}}" hint-placeholder-val="{{false}}"><div role="{{cr.role}}" style="border-radius: 12px; padding: 10px 12px; font-size: 13px; background: {{cr.bg}}; color: {{cr.fg}}; border: 1px solid {{cr.bd}}"><b>{{cr.title}}</b><br>{{cr.body}}</div></sc-if>
+          <button class="bt" onClick="{{closeSheet}}">Edit invoice</button>
+
+          <div aria-hidden="{{sl.doneTxt}}" style="position: relative; height: 64px; border-radius: 32px; background: {{sl.trackBg}}; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none">
+            <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{sl.fill}}; background: #fed7aa; border-radius: 32px; transition: {{sl.trans}}"></div>
+            <div style="position: absolute; inset: 0; display: grid; place-items: center; font: 600 15px Inter, sans-serif; color: {{sl.labelInk}}; opacity: {{sl.op}}; pointer-events: none">{{sl.label}}</div>
+            <button aria-label="Slide right to confirm and save invoice. Or press Enter." onPointerDown="{{sl.down}}" onPointerMove="{{sl.move}}" onPointerUp="{{sl.up}}" onPointerCancel="{{sl.up}}" onKeyDown="{{sl.key}}" style="position: absolute; left: 4px; top: 4px; width: 56px; height: 56px; border: 0; border-radius: 50%; background: {{sl.knobBg}}; color: #fff; display: grid; place-items: center; cursor: grab; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); transform: translateX({{sl.x}}px); transition: {{sl.trans}}">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{sl.icon}}"></path></svg>
+            </button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isCust}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="font-size: 19px">Choose customer</h2><button aria-label="Close" onClick="{{closeSheet}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font-size: 20px; cursor: pointer">×</button></div>
+          <div style="position: relative">
+            <input class="in" type="search" aria-label="Search customers" placeholder="Search name or phone" value="{{cq}}" onChange="{{setCq}}" style="padding-left: 38px">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6168" stroke-width="2.2" stroke-linecap="round" style="position: absolute; left: 12px; top: 13px; pointer-events: none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          </div>
+          <button onClick="{{cAddNew}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 2px dashed #fdba74; background: #fff7ed; color: #9a3412; font: 600 15px Inter, sans-serif; cursor: pointer; text-align: left">
+            <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 50%; background: #c2410c; color: #fff; display: grid; place-items: center; font-size: 22px">+</span>{{cAddLabel}}
+          </button>
+          <div style="font-size: 12px; font-weight: 600; color: #5b6168">{{cListLabel}}</div>
+          <sc-for list="{{custList}}" as="c" hint-placeholder-count="5">
+            <button class="tap" onClick="{{c.pick}}" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 12px; border: 2px solid {{c.bd}}; background: {{c.bg}}">
+              <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 50%; background: #16181b; color: #fff; display: grid; place-items: center; font: 700 14px Archivo, sans-serif">{{c.ini}}</span>
+              <span style="flex: 1; min-width: 0"><b>{{c.name}}</b><br><span style="font-size: 13px; color: #5b6168">{{c.phone}}</span></span>
+              <span style="font-size: 12px; font-weight: 600; color: {{c.oweColor}}; text-align: right; white-space: nowrap">{{c.meta}}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{noCust}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; text-align: center; color: #5b6168">No customer matches “{{cq}}”.</div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{isCustNew}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button aria-label="Back to customers" onClick="{{openCust}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button>
+            <h2 style="font-size: 19px">New customer</h2>
+          </div>
+          <label class="lb">Name<input class="in" placeholder="Company or person" value="{{cnew.name}}" onChange="{{setCnew.name}}"></label>
+          <label class="lb">Phone<input class="in" type="tel" inputmode="tel" placeholder="012 345 678" value="{{cnew.phone}}" onChange="{{setCnew.phone}}"></label>
+          <label class="lb">Delivery site<input class="in" placeholder="Where trucks should go" value="{{cnew.site}}" onChange="{{setCnew.site}}"></label>
+          <label class="lb">Credit limit in dollars (optional)<input class="in" type="number" inputmode="numeric" min="0" step="100" placeholder="No limit" value="{{cnew.limit}}" onChange="{{setCnew.limit}}"></label>
+          <sc-if value="{{hasCErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-weight: 600; font-size: 14px">{{cErr}}</div></sc-if>
+          <button class="bt pri" onClick="{{saveCust}}">Save &amp; use this customer</button>
+        </sc-if>
+
+        <sc-if value="{{isAmt}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="font-size: 19px">{{am.title}}</h2><button aria-label="Close" onClick="{{closeSheet}}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f3f4f6; font-size: 20px; cursor: pointer">×</button></div>
+          <div style="text-align: center; padding: 8px 0; border-radius: 14px; border: 2px solid #c2410c; background: #fff7ed"><span class="n" style="font: 800 40px Archivo, sans-serif; color: {{am.ink}}">{{am.show}}</span><span style="display: inline-block; width: 2px; height: 34px; background: #c2410c; margin-left: 3px; vertical-align: -4px"></span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{am.chips}}" as="c" hint-placeholder-count="4">
+              <button onClick="{{c.set}}" style="min-height: 44px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 1px solid #cfd3d8; background: #fff; color: #17191c">{{c.label}}</button>
+            </sc-for>
+          </div>
+          <div role="group" aria-label="Number pad" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #f3f4f6; padding: 6px; border-radius: 14px">
+            <sc-for list="{{am.keys}}" as="k" hint-placeholder-count="12">
+              <button onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 52px; border: 0; border-radius: 10px; cursor: pointer; font: 600 22px Archivo, sans-serif; color: #17191c; background: {{k.bg}}; box-shadow: 0 1px 0 rgba(0,0,0,.12)">{{k.label}}</button>
+            </sc-for>
+          </div>
+          <button class="bt pri" onClick="{{am.done}}">Done</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <nav aria-label="Main" style="flex: none; height: 72px; background: #fff; border-top: 1px solid #e3e5e8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <button onClick="{{t.go}}" aria-label="{{t.label}}" style="height: 72px; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 11px Inter, sans-serif; color: {{t.fg}}">
+        <sc-if value="{{t.isPlus}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: #c2410c; color: #fff; display: grid; place-items: center; font-size: 28px; line-height: 1; margin-top: -14px; box-shadow: 0 4px 12px rgba(194,65,12,.35)">+</span></sc-if>
+        <sc-if value="{{t.isIcon}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg></sc-if>
+        <span>{{t.label}}</span>
+      </button>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.P = {
+      cem: { name: 'Portland cement 50 kg', unit: 'bag', cost: 5.2, price: 6.8, w: 50 },
+      sand: { name: 'River sand', unit: 'm³', cost: 12, price: 18, w: 1500 },
+      grav: { name: 'Gravel 3/4"', unit: 'm³', cost: 15, price: 22, w: 1600 },
+      reb: { name: 'Rebar 12 mm × 12 m', unit: 'pc', cost: 6.8, price: 8.6, w: 10.7 },
+      brk: { name: 'Red bricks (1,000)', unit: 'lot', cost: 70, price: 95, w: 2500 }
+    };
+    this.state = {
+      rate: 4100, rateDate: 'Dec 7', tab: 'home', sub: null, sheet: null, search: '', customers: [
+        { name: 'Sok Construction Co.', phone: '012 880 431', site: 'Toul Kork, Block C', prov: 'Phnom Penh', lat: 11.58, lng: 104.895, limit: 3000 },
+        { name: 'Green Villa Project', phone: '017 552 090', site: 'Chroy Changvar villas', prov: 'Phnom Penh', lat: 11.6, lng: 104.93, limit: 1500 },
+        { name: 'Dara Home Build', phone: '096 314 772', site: 'Sen Sok, St. 1986', prov: 'Phnom Penh', lat: 11.6, lng: 104.86, limit: 1000 },
+        { name: 'Riverside Apartments', phone: '023 991 200', site: 'Sisowath Quay tower', prov: 'Phnom Penh', lat: 11.569, lng: 104.928, limit: 10000 },
+        { name: 'Mekong Bridge Contractors', phone: '011 404 558', site: 'National Road 6 site', prov: 'Phnom Penh', lat: 11.63, lng: 104.945 },
+        { name: 'Phnom Penh Roofing', phone: '015 233 870', site: 'Chbar Ampov workshop', prov: 'Phnom Penh', lat: 11.54, lng: 104.95 },
+        { name: 'Chan Family House', phone: '088 761 002', site: 'Takhmao, Village 3', prov: 'Kandal', lat: 11.48, lng: 104.945 },
+        { name: 'Lucky Mart Warehouse', phone: '070 118 345', site: 'Por Sen Chey depot', prov: 'Phnom Penh', lat: 11.53, lng: 104.82 }
+      ], cq: '', cnew: { name: '', phone: '', site: '' }, cErr: '',
+      seg: 'po', poSel: 'PO-313', rcv: null, npErr: '', ndErr: '',
+      nd: { cur: 'KHR', date: 'Dec 8', truck: '2B-4417', driver: 'Vuthy', prov: '', dest: '', destLoc: null, stopOrder: [], sel: {}, Fuel: '', Loading: '', Unloading: '', Other: '' }, invSel: null, tripSel: null, invF: 'All', niErr: '',
+      ne: { cat: 'Fuel', cur: 'KHR', amt: '', note: '' },
+      ni: { cur: 'USD', paidUsd: '', paidKhr: '', cust: 'Sok Construction Co.', newCust: '', phone: '', lines: [{ k: 'cem', q: '80', pr: '6.80' }, { k: 'sand', q: '4', pr: '18.00' }], disc: '', fee: '', paid: '', method: 'Cash' },
+      orders: [
+        { id: 'INV-1041', cust: 'Sok Construction Co.', date: 'Dec 2', paid: 1360, items: [['cem', 200]], dlv: 'DLV-208' },
+        { id: 'INV-1042', cust: 'Green Villa Project', date: 'Dec 3', paid: 200, pays: { usd: 100, khr: 410000 }, items: [['sand', 10], ['grav', 8]], dlv: 'DLV-208' },
+        { id: 'INV-1043', cust: 'Dara Home Build', date: 'Dec 3', cur: 'KHR', rate: 4100, paid: 0, items: [['brk', 5, 389500]], dlv: 'DLV-208' },
+        { id: 'INV-1044', cust: 'Riverside Apartments', date: 'Dec 4', paid: 2580, items: [['reb', 300]], dlv: 'DLV-209' },
+        { id: 'INV-1045', cust: 'Sok Construction Co.', date: 'Dec 5', paid: 0, items: [['cem', 100], ['sand', 4]], dlv: 'DLV-210' },
+        { id: 'INV-1046', cust: 'Dara Home Build', date: 'Dec 6', paid: 0, items: [['sand', 6], ['cem', 40]], dlv: null },
+        { id: 'INV-1047', cust: 'Green Villa Project', date: 'Dec 7', paid: 0, items: [['cem', 150], ['grav', 5]], dlv: null }
+      ],
+      deliveries: [
+        { id: 'DLV-208', dest: 'Phnom Penh', stops: ['Sok Construction Co.', 'Green Villa Project', 'Dara Home Build'], done: ['Sok Construction Co.', 'Green Villa Project', 'Dara Home Build'], date: 'Dec 5', truck: '2B-4417', driver: 'Vuthy', status: 'Delivered', orders: ['INV-1041', 'INV-1042', 'INV-1043'],
+          exp: [{ cat: 'Fuel', amt: 85, cur: 'KHR', orig: 348500, note: 'Diesel, 62 L' }, { cat: 'Loading', amt: 40, note: 'Warehouse crew of 4' }, { cat: 'Unloading', amt: 45, note: '3 site drop-offs' }, { cat: 'Other', amt: 10, note: 'Bridge toll' }] },
+        { id: 'DLV-209', dest: 'Phnom Penh', stops: ['Riverside Apartments'], done: ['Riverside Apartments'], date: 'Dec 6', truck: '3A-1190', driver: 'Rith', status: 'Delivered', orders: ['INV-1044'],
+          exp: [{ cat: 'Fuel', amt: 60, note: 'Diesel, 44 L' }, { cat: 'Loading', amt: 35, note: 'Forklift and crew' }, { cat: 'Unloading', amt: 30, note: 'Site crew' }, { cat: 'Other', amt: 50, note: 'Crane hire, 2 hours' }] },
+        { id: 'DLV-210', dest: 'Phnom Penh', stops: ['Sok Construction Co.'], done: [], date: 'Dec 7', truck: '2B-4417', driver: 'Vuthy', status: 'On the road', orders: ['INV-1045'],
+          exp: [{ cat: 'Fuel', amt: 30, note: 'Diesel, 22 L' }, { cat: 'Loading', amt: 15, note: 'Warehouse crew of 2' }] }
+      ],
+      stock: { cem: { on: 420, avg: 5.2, re: 300 }, sand: { on: 18, avg: 12, re: 15 }, grav: { on: 6, avg: 15, re: 10 }, reb: { on: 120, avg: 6.8, re: 200 }, brk: { on: 3, avg: 70, re: 4 } },
+      pos: [
+        { id: 'PO-311', sup: 'Siam Cement Distributor', date: 'Dec 1', exp: 'Dec 2', recv: 'Dec 2', terms: 'Pay on delivery', status: 'Received', lines: [['cem', 500, 5.0]], land: { Transport: 60, Unloading: 25 }, paid: 2585 },
+        { id: 'PO-312', sup: 'Mekong Sand & Gravel', date: 'Dec 3', exp: 'Dec 4', recv: 'Dec 4', terms: 'Credit 30 days', status: 'Received', cur: 'KHR', rate: 4100, lines: [['sand', 30, 47150], ['grav', 20, 59450]], land: { Transport: 184500 }, paid: 0 },
+        { id: 'PO-313', sup: 'Asia Steel Trading', date: 'Dec 6', exp: 'Dec 9', terms: 'Pay in advance', status: 'Ordered', lines: [['reb', 400, 6.6]], land: { Transport: 40, Unloading: 30 }, paid: 1000 },
+        { id: 'PO-314', sup: 'Kampot Brick Factory', date: 'Dec 7', exp: 'Dec 11', terms: 'Credit 15 days', status: 'Draft', lines: [['brk', 6, 68]], land: {}, paid: 0 }
+      ],
+      np: { cur: 'USD', sup: 'Mekong Sand & Gravel', exp: 'Dec 10', terms: 'Credit 30 days', lines: [], transport: '', unloading: '', paid: '' },
+      overhead: 553
+    };
+  }
+
+  renderVals() {
+    const s = this.state, P = this.P;
+    const fmK = (n) => (n < 0 ? '−៛' : '៛') + Math.round(Math.abs(n)).toLocaleString('en-US');
+    const fmC = (n, cur) => (cur === 'KHR' ? fmK(n) : fm(n));
+    const segOf = (cur, set) => [['USD', '$  Dollar'], ['KHR', '៛  Riel']].map(([c, label]) => ({ label, on: cur === c ? 'true' : 'false', go: () => set(c), bg: cur === c ? '#fff' : 'transparent', fg: cur === c ? '#17191c' : '#3f444a', sh: cur === c ? '0 1px 3px rgba(0,0,0,.15)' : 'none' }));
+    const fkg = (kg) => (kg >= 1000 ? (kg / 1000).toFixed(kg >= 10000 ? 1 : 2).replace(/\.?0+$/, '') + ' t' : Math.round(kg).toLocaleString('en-US') + ' kg');
+    const fm = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pc = (a, b) => (b ? (a / b * 100).toFixed(1) : '0.0') + '%';
+    const pCol = (n) => (n >= 0 ? '#15803d' : '#b91c1c');
+    const num = (v) => parseFloat(v) || 0;
+    const pill = { Paid: ['#dcfce7', '#166534'], Partial: ['#fef3c7', '#92400e'], Unpaid: ['#fee2e2', '#991b1b'], Delivered: ['#dcfce7', '#166534'], 'On the road': ['#dbeafe', '#1e40af'], Scheduled: ['#eef0f2', '#334155'] };
+    const cc = { Fuel: ['#ffedd5', '#9a3412'], Loading: ['#dbeafe', '#1e40af'], Unloading: ['#e0e7ff', '#3730a3'], Other: ['#eef0f2', '#334155'] };
+
+    const oc = {};
+    s.orders.forEach((o) => {
+      let revC = 0, cogs = 0;
+      const cur = o.cur || 'USD', r = o.rate || s.rate, kk = cur === 'KHR' ? 1 / r : 1;
+      const lines = o.items.map(([k, q, pr]) => { const p = P[k]; const u = pr ?? (cur === 'KHR' ? p.price * r : p.price); revC += q * u; cogs += q * p.cost; return { name: p.name, qtyTxt: q + ' ' + p.unit + ' × ' + fmC(u, cur), amt: fmC(q * u, cur) }; });
+      const extra = [];
+      if (o.disc) { revC -= o.disc; extra.push({ label: 'Discount', amt: fmC(-o.disc, cur) }); }
+      if (cur === 'KHR') { const rr = Math.round(revC / 100) * 100 - revC; if (Math.abs(rr) > 0.001) { extra.push({ label: 'Rounding (៛100)', amt: fmC(rr, cur) }); revC += rr; } }
+      const kg = o.items.reduce((a, [k2, q]) => a + q * (P[k2].w || 0), 0), kgOk = o.items.every(([k2]) => P[k2].w > 0);
+      const rev = revC * kk;
+      const bal = rev - o.paid;
+      oc[o.id] = { ...o, cur, r, k: kk, revC, rev, cogs, kg, kgOk, lines, extra, alloc: 0, bal, balC: bal / kk, paidC: o.paid / kk, status: bal <= 0.001 ? 'Paid' : o.paid > 0 ? 'Partial' : 'Unpaid' };
+    });
+    const dl = s.deliveries.map((d) => {
+      const rev = d.orders.reduce((a, id) => a + oc[id].rev, 0), cogs = d.orders.reduce((a, id) => a + oc[id].cogs, 0), et = d.exp.reduce((a, e) => a + e.amt, 0);
+      const kg = d.orders.reduce((a, id) => a + oc[id].kg, 0), byW = kg > 0 && d.orders.every((id) => oc[id].kgOk);
+      d.orders.forEach((id) => { oc[id].alloc = byW ? et * oc[id].kg / kg : rev ? et * oc[id].rev / rev : 0; });
+      return { ...d, rev, cogs, kg, byW, et, profit: rev - cogs - et };
+    });
+    const siteOf = (c) => { const x = this.state.customers.find((y) => y.name === c); return (x && x.site) || 'No address saved'; };
+    const areaOf = (c) => siteOf(c).split(',')[0];
+    const provOf = (c) => { const x = this.state.customers.find((y) => y.name === c); return (x && x.prov) || 'Phnom Penh'; };
+    const autoDest = (names) => (names.length ? provOf(names[names.length - 1]) : '—');
+    const WH = { lat: 11.5500, lng: 104.8800 };
+    const MB = { n: 11.65, s: 11.46, w: 104.80, e: 104.97 };
+    const AREAS = [['Toul Kork', 11.58, 104.895], ['Sen Sok', 11.60, 104.86], ['Chroy Changvar', 11.60, 104.93], ['Daun Penh', 11.57, 104.92], ['Chbar Ampov', 11.54, 104.95], ['Por Sen Chey', 11.53, 104.82], ['Takhmao', 11.48, 104.945], ['Mean Chey', 11.52, 104.90]];
+    const locOfC = (c) => { const x = this.state.customers.find((y) => y.name === c); return x && x.lat ? { lat: x.lat, lng: x.lng, label: x.site || c } : null; };
+    const pct = (l) => ({ left: Math.max(2, Math.min(98, (l.lng - MB.w) / (MB.e - MB.w) * 100)).toFixed(2) + '%', top: Math.max(6, Math.min(100, (MB.n - l.lat) / (MB.n - MB.s) * 100)).toFixed(2) + '%', x: ((l.lng - MB.w) / (MB.e - MB.w) * 100).toFixed(2), y: ((MB.n - l.lat) / (MB.n - MB.s) * 100).toFixed(2) });
+    const fc = (l) => l ? l.lat.toFixed(5) + ', ' + l.lng.toFixed(5) : 'No location';
+    const near = (l) => AREAS.reduce((b, a) => { const d = (a[1] - l.lat) ** 2 + (a[2] - l.lng) ** 2; return d < b[1] ? [a[0], d] : b; }, ['', 9])[0];
+    const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lng - b.lng) < 1e-5;
+    const buildMap = (stopNames, dest, aria) => {
+      const locs = stopNames.map(locOfC);
+      const pins = [{ ...pct(WH), label: 'W', bg: '#16181b', z: 1 }];
+      locs.forEach((l, i) => { if (l) pins.push({ ...pct(l), label: same(l, dest) ? String(i + 1) + ' ★' : String(i + 1), bg: same(l, dest) ? '#15803d' : '#c2410c', z: 2 + i }); });
+      if (dest && !locs.some((l) => same(l, dest))) pins.push({ ...pct(dest), label: '★', bg: '#15803d', z: 50 });
+      const pts = [WH, ...locs.filter(Boolean)]; if (dest && !locs.some((l) => same(l, dest))) pts.push(dest);
+      return { pins, route: pts.map((l) => { const p = pct(l); return p.x + ',' + p.y; }).join(' '), aria: aria + '. ' + stopNames.length + ' stops.' };
+    };
+    const navUrl = (stopNames, dest) => { const locs = stopNames.map(locOfC).filter(Boolean).filter((l) => !same(l, dest)); const ll = (l) => l.lat + ',' + l.lng; return 'https://www.google.com/maps/dir/?api=1&origin=' + ll(WH) + '&destination=' + ll(dest || WH) + (locs.length ? '&waypoints=' + encodeURIComponent(locs.map(ll).join('|')) : '') + '&travelmode=driving'; };
+    const mapUrl = (c) => { const l = locOfC(c); return l ? 'https://www.google.com/maps/search/?api=1&query=' + l.lat + ',' + l.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(siteOf(c) + ', ' + c); };
+    const mapUrlOld = (c) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(siteOf(c) + ', ' + c);
+    const stopsOf = (d) => (d.stops && d.stops.length ? d.stops : [...new Set(d.orders.map((id) => oc[id].cust))]);
+    const dStat = {}; s.deliveries.forEach((x) => { dStat[x.id] = x.status; });
+    const reserved = {}; s.orders.forEach((o) => { if (o.dlv && dStat[o.dlv] === 'Delivered') return; o.items.forEach(([k2, q]) => { reserved[k2] = (reserved[k2] || 0) + q; }); });
+    const all = Object.values(oc);
+    const rev = all.reduce((a, o) => a + o.rev, 0), cogs = all.reduce((a, o) => a + o.cogs, 0);
+    const dExp = dl.reduce((a, d) => a + d.et, 0), oh = s.overhead;
+    const net = rev - cogs - dExp - oh;
+    const waiting = all.filter((o) => !o.dlv), due = all.filter((o) => o.bal > 0.001);
+    const setS = (p) => () => this.setState(p);
+
+    const view = s.sub || s.tab;
+    const tripD = dl.find((d) => d.id === s.tripSel);
+    const titles = { home: ['Kiri Building Supply', 'Today'], inv: ['Sales', 'Invoices'], invd: ['Invoice', s.invSel || ''], ni: ['Sales', 'New invoice'], trips: ['Operations', 'Trips'], trip: ['Trip', tripD ? tripD.id + ' · ' + tripD.date : ''], pl: ['Finance', 'Profit & loss'], stock: ['Purchasing', 'Stock & purchases'], pod: ['Purchase order', s.poSel || ''], rcv: ['Receive goods', s.poSel || ''], npo: ['Purchasing', 'New purchase order'], nd: ['Operations', 'Plan delivery'] };
+    const icons = { stock: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', inv: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', trips: 'M2 7h11v9H2zM13 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', pl: 'M4 20V10M10 20V4M16 20v-7M22 20H2' };
+    const tabs = [['home', 'Home'], ['inv', 'Invoices'], ['ni', 'New'], ['trips', 'Trips'], ['stock', 'Stock']].map(([k, label]) => ({ label, isPlus: k === 'ni', isIcon: k !== 'ni', icon: icons[k] || '', fg: s.tab === k ? '#c2410c' : '#5b6168', go: setS({ tab: k, sub: null, niErr: '', sheet: null }) }));
+
+    const trips = dl.slice().reverse().map((d) => ({ dest: d.dest || autoDest(stopsOf(d)), nStops: stopsOf(d).length + (stopsOf(d).length === 1 ? ' stop' : ' stops'), id: d.id, date: d.date, truck: d.truck, driver: d.driver, status: d.status, sBg: pill[d.status][0], sFg: pill[d.status][1], nOrders: d.orders.length, rev: fm(d.rev), exp: fm(d.et), profit: fm(d.profit), pColor: pCol(d.profit), open: setS({ tab: 'trips', sub: 'trip', tripSel: d.id }) }));
+
+    const invPills = ['All', 'Unpaid', 'Partial', 'Paid'].map((f) => { const on = s.invF === f; return { label: f, go: setS({ invF: f }), bg: on ? '#17191c' : '#fff', fg: on ? '#fff' : '#17191c', bd: on ? '#17191c' : '#cfd3d8' }; });
+    const invRows = all.filter((o) => s.invF === 'All' || o.status === s.invF).reverse().map((o) => ({ id: o.id, date: o.date, cust: o.cust, dlv: o.dlv || 'Waiting', total: fmC(o.revC, o.cur), bal: fmC(Math.max(0, o.balC), o.cur), hasBal: o.bal > 0.001, status: o.status, sBg: pill[o.status][0], sFg: pill[o.status][1], open: setS({ tab: 'inv', sub: 'invd', invSel: o.id }) }));
+    const io = oc[s.invSel] || all[0];
+    const ip = io.rev - io.cogs - io.alloc;
+    const ioP = io.pays || { usd: io.cur === 'USD' ? io.paid : 0, khr: io.cur === 'KHR' ? io.paid * io.r : 0 };
+    const iv = { rateTxt: (io.cur === 'KHR' ? 'Riel invoice' : 'Dollar invoice') + ' · $1 = ៛' + io.r.toLocaleString('en-US'), alt: '≈ ' + (io.cur === 'KHR' ? fm(Math.max(0, io.bal)) : fmK(Math.max(0, io.bal) * io.r)),
+      cust: io.cust, date: io.date, terms: io.terms || 'Due in 15 days', lines: io.lines, extra: io.extra, total: fmC(io.revC, io.cur), paid: fmC(io.paidC, io.cur) + (ioP.usd > 0 && ioP.khr > 0 ? ' (' + fm(ioP.usd) + ' + ' + fmK(ioP.khr) + ')' : ''), bal: fmC(Math.max(0, io.balC), io.cur), status: io.status, sBg: pill[io.status][0], sFg: pill[io.status][1], cogs: fm(io.cogs), alloc: fm(io.alloc), dlvTxt: io.dlv ? '(' + io.dlv + ')' : '(not on a truck)', profit: fm(ip), margin: pc(ip, io.rev), pColor: pCol(ip), canPay: io.bal > 0.001,
+      pay: () => this.setState({ orders: this.state.orders.map((o) => (o.id === io.id ? { ...o, paid: io.rev, pays: { usd: ioP.usd + (io.cur === 'USD' ? Math.max(0, io.balC) : 0), khr: ioP.khr + (io.cur === 'KHR' ? Math.max(0, io.balC) : 0) } } : o)) }) };
+
+    const d = tripD || dl[0];
+    const tStops = stopsOf(d), tDone = d.done || [];
+    const tDest = d.destLoc || locOfC(tStops[tStops.length - 1]);
+    const tpMap = buildMap(tStops, tDest, 'Route map for ' + d.id);
+    const tProv = d.dest || autoDest(tStops);
+    const tp = { prov: tProv, locLabel: tDest ? tDest.label : 'No location set', coords: fc(tDest), nav: navUrl(tStops, tDest), canEditLoc: d.status !== 'Delivered',
+      editLoc: () => this.setState({ sheet: { step: 'prov', ctx: d.id, q: '' } }), editLocOld: () => this.setState({ sheet: { step: 'loc', ctx: d.id, lat: tDest ? tDest.lat : WH.lat, lng: tDest ? tDest.lng : WH.lng, label: tDest ? tDest.label : 'Kiri warehouse', paste: '', err: '' } }),
+      dest: d.dest || autoDest(tStops), stopsDone: tDone.filter((c) => tStops.includes(c)).length + ' of ' + tStops.length + ' dropped off', doneColor: tStops.every((c) => tDone.includes(c)) ? '#166534' : '#5b6168',
+      stops: tStops.map((c, i) => { const done = tDone.includes(c), live = d.status === 'On the road'; return { n: done ? '✓' : String(i + 1), cust: c, site: siteOf(c), map: mapUrl(c),
+        orders: d.orders.filter((id) => oc[id].cust === c).join(', '), dotBg: done ? '#15803d' : '#c2410c', dotFg: '#fff', canTick: live, pressed: done ? 'true' : 'false',
+        btn: done ? 'Dropped ✓' : 'Mark dropped', btnBd: done ? '#bbf7d0' : '#cfd3d8', btnBg: done ? '#f0fdf4' : '#fff', btnFg: done ? '#166534' : '#17191c',
+        tick: () => this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, done: done ? (x.done || []).filter((y) => y !== c) : [...(x.done || []), c] } : x)) }) }; }),
+      truck: d.truck, driver: d.driver, status: d.status, sBg: pill[d.status][0], sFg: pill[d.status][1], exp: fm(d.et), canDeliver: d.status === 'On the road', canStart: d.status === 'Scheduled',
+      start: () => this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, status: 'On the road' } : x)) }),
+      stats: [{ label: 'Revenue', value: fm(d.rev), color: '#17191c' }, { label: 'Materials', value: fm(d.cogs), color: '#17191c' }, { label: 'Trip expenses', value: fm(d.et), color: '#9a3412' }, { label: 'Profit · ' + pc(d.profit, d.rev), value: fm(d.profit), color: pCol(d.profit) }],
+      exps: d.exp.map((e, i) => ({ cat: e.cat, note: (e.note || '—') + (e.cur === 'KHR' ? ' · ' + fmK(e.orig) : ''), amt: fm(e.amt), bg: cc[e.cat][0], fg: cc[e.cat][1], remove: () => this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, exp: x.exp.filter((_, j) => j !== i) } : x)) }) })),
+      orders: d.orders.map((id) => { const o = oc[id], p = o.rev - o.cogs - o.alloc; return { id, cust: o.cust, kg: fkg(o.kg), rev: fm(o.rev), alloc: fm(o.alloc), profit: fm(p), pColor: pCol(p) }; }),
+      deliver: () => { const st = this.state, stock = { ...st.stock }; d.orders.forEach((id) => { const o = st.orders.find((y) => y.id === id); o.items.forEach(([k2, q]) => { stock[k2] = { ...stock[k2], on: stock[k2].on - q }; }); }); this.setState({ stock, deliveries: st.deliveries.map((x) => (x.id === d.id ? { ...x, status: 'Delivered' } : x)) }); },
+      loadTxt: (d.byW ? 'Trip costs shared by load weight · ' : 'Trip costs shared by revenue (a product has no weight) · ') + fkg(d.kg) + ' on this truck' };
+    const cats = ['Fuel', 'Loading', 'Unloading', 'Other'].map((c) => { const on = s.ne.cat === c; return { label: c, pick: () => this.setState({ ne: { ...this.state.ne, cat: c } }), bg: on ? cc[c][0] : '#fff', fg: on ? cc[c][1] : '#3f444a', bd: on ? cc[c][1] : '#e3e5e8' }; });
+    const setNe = {}; ['amt', 'note'].forEach((k) => { setNe[k] = (ev) => this.setState({ ne: { ...this.state.ne, [k]: ev.target.value } }); });
+    const addExp = () => { const a = num(this.state.ne.amt); if (!(a > 0)) return; const c = this.state.ne.cur, r = this.state.rate; const e = { cat: this.state.ne.cat, amt: c === 'KHR' ? a / r : a, cur: c, orig: a, rate: r, note: this.state.ne.note }; this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, exp: [...x.exp, e] } : x)), ne: { ...this.state.ne, amt: '', note: '' } }); };
+
+    const ni = s.ni;
+    const upNi = (p) => this.setState({ niErr: '', ni: { ...this.state.ni, ...p } });
+    const setNi = {}; ['cust', 'newCust', 'phone', 'disc', 'paidUsd', 'paidKhr', 'method'].forEach((k) => { setNi[k] = (ev) => upNi({ [k]: ev.target.value }); });
+    const stepOf = (u) => ({ bag: 10, pc: 10 }[u] || 1);
+    const chipsOf = { bag: [50, 100, 200, 500], pc: [50, 100, 200, 300], 'm³': [2, 5, 10, 20], lot: [1, 2, 5, 10] };
+    const tints = { cem: ['#e5e7eb', '#374151', 'CE'], sand: ['#fef3c7', '#92400e', 'SA'], grav: ['#e7e5e4', '#44403c', 'GR'], reb: ['#dbeafe', '#1e40af', 'RB'], brk: ['#fee2e2', '#991b1b', 'BR'] };
+    const fq = (q) => String(Math.round(q * 100) / 100);
+    const setLines = (lines) => upNi({ lines });
+    const kOf = (ctx) => (s[ctx] && s[ctx].cur === 'KHR' ? 1 / s.rate : 1);
+    const priceIn = (usd, cur) => (cur === 'KHR' ? String(Math.round(usd * this.state.rate / 100) * 100) : usd.toFixed(2));
+    const costIn = (usd, cur) => (cur === 'KHR' ? String(Math.round(usd * this.state.rate / 50) * 50) : usd.toFixed(2));
+    const convStr = (v, to, step) => { if (v === '' || v == null) return v; const n = num(v); return to === 'KHR' ? String(Math.round(n * this.state.rate / step) * step) : (n / this.state.rate).toFixed(2); };
+    const setCur = (ctx, to, step, fields) => { const f = this.state[ctx]; if (f.cur === to) return; const patch = { cur: to, lines: f.lines.map((l) => ({ ...l, pr: convStr(l.pr, to, step) })) }; fields.forEach((x) => { patch[x] = convStr(f[x], to, step); }); this.setState({ [ctx]: { ...f, ...patch } }); };
+    const openQty = (k, ctx) => {
+      const L = this.state[ctx].lines, i = L.findIndex((l) => l.k === k);
+      if (i >= 0) { const l = L[i]; this.setState({ sheet: { step: 'qty', ctx, k, q: l.q, pr: l.pr, edit: i, target: 'q', fresh: true } }); }
+      else this.setState({ sheet: { step: 'qty', ctx, k, q: '', pr: ctx === 'np' ? costIn(P[k].cost, this.state.np.cur) : priceIn(P[k].price, this.state.ni.cur), edit: null, target: 'q', fresh: false } });
+    };
+    const mkLines = (ctx) => {
+      let sub = 0, cost = 0;
+      const upL = (lines) => this.setState({ niErr: '', npErr: '', [ctx]: { ...this.state[ctx], lines } });
+      const lines = s[ctx].lines.map((l, i) => {
+        const p = P[l.k], q = num(l.q), u = num(l.pr), st = stepOf(p.unit), cur = s[ctx].cur, uU = u * kOf(ctx); sub += q * u; cost += q * p.cost;
+        const isBuy = ctx === 'np', below = !isBuy && uU > 0 && uU < p.cost, last = q - st <= 0;
+        return { name: p.name, qTxt: fq(q) + ' ' + p.unit, total: fmC(q * u, cur),
+          sub: isBuy ? fmC(u, cur) + ' / ' + p.unit + ' · available ' + (s.stock[l.k].on - (reserved[l.k] || 0)) + ' ' + p.unit : (below ? 'Below cost · ' : '') + fmC(u, cur) + ' / ' + p.unit + ' · margin ' + (uU ? ((uU - p.cost) / uU * 100).toFixed(0) : 0) + '%',
+          mColor: below ? '#b91c1c' : '#5b6168', decSym: last ? '×' : '−', decLabel: last ? 'Remove item' : 'Decrease quantity',
+          dec: () => { const L = this.state[ctx].lines; upL(last ? L.filter((_, j) => j !== i) : L.map((x, j) => (j === i ? { ...x, q: fq(q - st) } : x))); },
+          inc: () => upL(this.state[ctx].lines.map((x, j) => (j === i ? { ...x, q: fq(q + st) } : x))),
+          edit: () => this.setState({ sheet: { step: 'qty', ctx, k: l.k, q: l.q, pr: l.pr, edit: i, target: 'q', fresh: true } }) };
+      });
+      return { lines, sub, cost };
+    };
+    const NI = mkLines('ni'), NP = mkLines('np');
+    const niLines = NI.lines, niSub = NI.sub, niCost = NI.cost;
+    const openPickC = (ctx) => () => this.setState({ sheet: { step: 'pick', ctx }, search: '' });
+    const openPick = openPickC('ni');
+    const sq = s.sheet || {}, sctx = sq.ctx === 'np' ? 'np' : 'ni';
+    const closeSheet = () => this.setState({ sheet: null });
+    const term = (s.search || '').trim().toLowerCase();
+    const prods = Object.keys(P).filter((k) => !term || P[k].name.toLowerCase().includes(term)).map((k) => { const p = P[k], buy = sctx === 'np', stv = s.stock[k]; return { name: p.name, sub: buy ? 'Last bought ' + fmC(p.cost / kOf('np'), s.np.cur) + ' · ' + (stv.on - (reserved[k] || 0)) + ' ' + p.unit + ' available' + (stv.on - (reserved[k] || 0) < stv.re ? ' · low' : '') : fmC(p.price / kOf('ni'), s.ni.cur) + ' per ' + p.unit, abbr: tints[k][2], tint: tints[k][0], ink: tints[k][1], onInv: s[sctx].lines.some((l) => l.k === k), onTxt: buy ? 'On order' : 'On invoice', pick: () => openQty(k, sctx) }; });
+    let sh = {};
+    if (sq.step === 'qty') {
+      const p = P[sq.k], q = num(sq.q), u = num(sq.pr), st = stepOf(p.unit), isBuy = sq.ctx === 'np', over = isBuy && u * (s.np.cur === 'KHR' ? 1 / s.rate : 1) >= p.price;
+      const upSh = (x) => this.setState({ sheet: { ...this.state.sheet, ...x } });
+      const sc = isBuy ? s.np.cur : s.ni.cur, sk = sc === 'KHR' ? 1 / s.rate : 1, uU = u * sk;
+      const below = !isBuy && uU > 0 && uU < p.cost;
+      const onQ = (sq.target || 'q') === 'q';
+      sh = { name: p.name, unit: p.unit, cost: fmC(p.cost / sk, sc), subTxt: isBuy ? 'Bought per ' + p.unit + ' · you sell at ' + fmC(p.price / sk, sc) : 'Sold per ' + p.unit + ' · cost ' + fmC(p.cost / sk, sc), prLabel: isBuy ? 'Buy price from supplier' : 'Unit price for this customer', q: sq.q, pr: sq.pr, canBack: sq.edit === null, canRemove: sq.edit !== null,
+        dec: () => upSh({ q: fq(Math.max(0, q - st)), target: 'q', fresh: true }), inc: () => upSh({ q: fq(q + st), target: 'q', fresh: true }),
+        qShow: sq.q === '' ? '0' : sq.q, prShow: (sc === 'KHR' ? '៛' : '$') + (sq.pr === '' ? '0' : sq.pr), qInk: sq.q === '' ? '#9aa0a6' : '#17191c',
+        qBd: onQ ? '#c2410c' : '#e3e5e8', qBg: onQ ? '#fff7ed' : '#fff', qCaret: onQ ? 'inline-block' : 'none',
+        pBd: onQ ? '#e3e5e8' : '#c2410c', pBg: onQ ? '#fff' : '#fff7ed', pCaret: onQ ? 'none' : 'inline-block',
+        focusQ: () => upSh({ target: 'q', fresh: true }), focusP: () => upSh({ target: 'pr', fresh: true }),
+        keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => ({ label: k === 'del' ? '⌫' : k, aria: k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : k, bg: k === 'del' || k === '.' ? '#e5e7eb' : '#fff',
+          press: () => {
+            const cur = this.state.sheet, f = cur.target || 'q';
+            let v = cur.fresh ? '' : String(cur[f] ?? '');
+            if (k === 'del') v = (cur.fresh ? String(cur[f] ?? '') : v).slice(0, -1);
+            else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; }
+            else { const dot = v.indexOf('.'); if (dot >= 0 && v.length - dot > 2) return; if (v.replace('.', '').length >= 7) return; v = v === '0' ? k : v + k; }
+            this.setState({ sheet: { ...cur, [f]: v, fresh: false } });
+          } })),
+        chips: chipsOf[p.unit].map((c) => ({ label: String(c), set: () => upSh({ q: String(c), target: 'q', fresh: true }), bg: q === c ? '#17191c' : '#fff', fg: q === c ? '#fff' : '#17191c', bd: q === c ? '#17191c' : '#cfd3d8' })),
+        mTxt: isBuy ? (over ? 'At this price you lose money selling at ' + fmC(p.price / sk, sc) + '.' : 'You sell at ' + fmC(p.price / sk, sc) + ' · margin ' + (uU ? ((p.price - uU) / p.price * 100).toFixed(0) : 100) + '% before transport') : below ? 'This price is below your cost of ' + fmC(p.cost / sk, sc) + '.' : 'Margin ' + (uU ? ((uU - p.cost) / uU * 100).toFixed(0) : 0) + '% · profit ' + fmC(q * (u - p.cost / sk), sc) + ' on this line',
+        mColor: below || over ? '#b91c1c' : '#5b6168',
+        disabled: !(q > 0), op: q > 0 ? '1' : '0.45',
+        cta: (sq.edit === null ? (isBuy ? 'Add to order · ' : 'Add to invoice · ') : 'Update item · ') + fmC(q * u, sc),
+        confirm: () => { if (!(q > 0)) return; const cx = sq.ctx || 'ni', L = this.state[cx].lines, line = { k: sq.k, q: fq(q), pr: sq.pr }; this.setState({ sheet: null, niErr: '', npErr: '', [cx]: { ...this.state[cx], lines: sq.edit === null ? [...L, line] : L.map((x, j) => (j === sq.edit ? line : x)) } }); },
+        remove: () => { const cx = sq.ctx || 'ni'; this.setState({ sheet: null, [cx]: { ...this.state[cx], lines: this.state[cx].lines.filter((_, j) => j !== sq.edit) } }); } };
+    }
+    const niK = kOf('ni'), niRaw = niSub - num(ni.disc), niRnd = ni.cur === 'KHR' ? Math.round(niRaw / 100) * 100 - niRaw : 0, niTotal = niRaw + niRnd, niPaidRaw = ni.cur === 'KHR' ? num(ni.paidKhr) + num(ni.paidUsd) * s.rate : num(ni.paidUsd) + num(ni.paidKhr) / s.rate, niPaid = Math.min(niPaidRaw, Math.max(niTotal, 0)), niGp = niTotal * niK - niCost;
+    const saveNi = () => {
+      const st = this.state, f = st.ni;
+      const name = (f.cust || '').trim();
+      if (!name) { this.setState({ niErr: 'Choose a customer.' }); return; }
+      const items = f.lines.filter((l) => num(l.q) > 0).map((l) => [l.k, num(l.q), num(l.pr)]);
+      if (!items.length) { this.setState({ niErr: 'Add at least one item with a quantity.' }); return; }
+      const id = 'INV-' + (1041 + st.orders.length);
+      this.setState({ orders: [...st.orders, { id, cust: name, date: 'Dec 7', cur: f.cur, rate: st.rate, paid: niPaid * niK, pays: { usd: num(f.paidUsd), khr: num(f.paidKhr) }, items, disc: num(f.disc), dlv: null }],
+        ni: { cur: f.cur, cust: name, newCust: '', phone: '', lines: [], disc: '', paidUsd: '', paidKhr: '', method: 'Cash' }, tab: 'inv', sub: 'invd', invSel: id, invF: 'All', sheet: null, slideX: 0, slideDone: false, sliding: false });
+    };
+    const crCalc = () => (() => { const L = limOf(ni.cust); if (!L) return { has: false }; const owed = (cstat[ni.cust] || { due: 0 }).due, after = owed + Math.max(0, niTotal - niPaid) * niK, over = after - L;
+      return over > 0.005 ? { has: true, role: 'alert', bg: '#fef2f2', fg: '#991b1b', bd: '#fecaca', title: 'Over credit limit by ' + fm(over), body: 'Owes ' + fm(owed) + ', ' + fm(after) + ' after this invoice (limit ' + fm(L) + '). Needs owner or office approval.' }
+        : { has: true, role: 'status', bg: '#f0fdf4', fg: '#166534', bd: '#bbf7d0', title: 'Within credit limit', body: fm(after) + ' of ' + fm(L) + ' used after this invoice.' }; })();
+    const openReview = () => {
+      const f = this.state.ni;
+      if (!(f.cust || '').trim()) { this.setState({ niErr: 'Choose a customer.' }); return; }
+      if (!f.lines.some((l) => num(l.q) > 0)) { this.setState({ niErr: 'Add at least one item with a quantity.' }); return; }
+      this.slide = null;
+      this.setState({ niErr: '', sheet: { step: 'review' }, slideX: 0, sliding: false, slideDone: false });
+    };
+    const rvC = s.customers.find((c) => c.name === ni.cust);
+    const rvExtra = []; if (num(ni.disc)) rvExtra.push({ label: 'Discount', amt: fmC(-num(ni.disc), ni.cur) }); if (Math.abs(niRnd) > 0.001) rvExtra.push({ label: 'Rounding (៛100)', amt: fmC(niRnd, ni.cur) });
+    const rv = { id: 'INV-' + (1041 + s.orders.length), cust: ni.cust, ini: (ni.cust || '?').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+      contact: rvC ? (rvC.phone || 'No phone') + (rvC.site ? ' · ' + rvC.site : '') : '',
+      lines: ni.lines.filter((l) => num(l.q) > 0).map((l) => ({ name: P[l.k].name, qty: fq(num(l.q)) + ' ' + P[l.k].unit + ' × ' + fmC(num(l.pr), ni.cur), amt: fmC(num(l.q) * num(l.pr), ni.cur) })),
+      extra: rvExtra, total: fmC(niTotal, ni.cur), paid: fmC(niPaid, ni.cur) + (num(ni.paidUsd) > 0 && num(ni.paidKhr) > 0 ? ' (' + fm(num(ni.paidUsd)) + ' + ' + fmK(num(ni.paidKhr)) + ')' : ''), method: ni.method, bal: fmC(niTotal - niPaid, ni.cur), rateTxt: '$1 = ៛' + s.rate.toLocaleString('en-US'), alt: '≈ ' + (ni.cur === 'KHR' ? fm((niTotal - niPaid) * niK) : fmK((niTotal - niPaid) * s.rate)) + ' due', balColor: niTotal - niPaid > 0.001 ? '#9a3412' : '#166534', terms: 'due in 15 days' };
+    const finish = () => { this.setState({ slideDone: true, sliding: false }); setTimeout(() => saveNi(), 450); };
+    const sx = s.slideX || 0, sDone = !!s.slideDone;
+    const sl = { x: sx, fill: (sx + 60) + 'px', op: String(Math.max(0, 1 - sx / 140)), trans: s.sliding ? 'none' : 'transform .25s ease, width .25s ease',
+      label: sDone ? 'Saving invoice…' : 'Slide to confirm  →', labelInk: sDone ? '#166534' : '#9a3412', trackBg: sDone ? '#dcfce7' : '#fff7ed', knobBg: sDone ? '#15803d' : '#c2410c', doneTxt: sDone ? 'true' : 'false',
+      icon: sDone ? 'M5 12l5 5L20 7' : 'M5 12h14M13 6l6 6-6 6',
+      down: (ev) => { if (this.state.slideDone) return; const track = ev.currentTarget.parentElement.getBoundingClientRect(); try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {} this.slide = { start: ev.clientX - (this.state.slideX || 0), max: track.width - 64 }; this.setState({ sliding: true }); },
+      move: (ev) => { if (!this.slide) return; const x = Math.max(0, Math.min(this.slide.max, ev.clientX - this.slide.start)); this.setState({ slideX: x }); },
+      up: () => { if (!this.slide) return; const m = this.slide.max; this.slide = null; if ((this.state.slideX || 0) >= m * 0.9) { this.setState({ slideX: m }); finish(); } else this.setState({ slideX: 0, sliding: false }); },
+      key: (ev) => { if (this.state.slideDone) return; if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight') { ev.preventDefault(); this.setState({ slideX: 294 }); finish(); } } };
+
+    // customer search
+    const cstat = {}; all.forEach((o) => { const c = cstat[o.cust] = cstat[o.cust] || { n: 0, due: 0 }; c.n++; c.due += Math.max(0, o.bal); });
+    const ini = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    const limOf = (n) => { const x = s.customers.find((y) => y.name === n); return x && x.limit > 0 ? x.limit : null; };
+    const cMeta = (n) => { const c = cstat[n], L = limOf(n); const base = !c ? 'No invoices yet' : c.due > 0.001 ? 'Owes ' + fm(c.due) : 'All paid · ' + c.n + ' invoices'; return !L ? base : c && c.due > 0.001 ? base + ' of ' + fm(L).replace('.00', '') + ' limit' : base + ' · limit ' + fm(L).replace('.00', ''); };
+    const cqT = (s.cq || '').trim().toLowerCase(), cqD = cqT.replace(/\D/g, '');
+    const custList = s.customers.filter((c) => !cqT || c.name.toLowerCase().includes(cqT) || (cqD.length >= 2 && c.phone.replace(/\D/g, '').includes(cqD)))
+      .sort((a, b) => ((cstat[b.name] || { n: 0 }).n - (cstat[a.name] || { n: 0 }).n))
+      .map((c) => { const on = s.ni.cust === c.name; return { name: c.name, phone: (c.phone || 'No phone') + (c.site ? ' · ' + c.site : ''), ini: ini(c.name), meta: cMeta(c.name).split(' · ')[0], oweColor: cstat[c.name] && cstat[c.name].due > 0.001 ? '#9a3412' : '#5b6168', bd: on ? '#c2410c' : '#e3e5e8', bg: on ? '#fff7ed' : '#fff',
+        pick: () => this.setState({ sheet: null, cq: '', niErr: '', ni: { ...this.state.ni, cust: c.name } }) }; });
+    const selCu = s.customers.find((c) => c.name === s.ni.cust);
+    const cs = selCu ? { name: selCu.name, ini: ini(selCu.name), avBg: '#16181b', meta: (selCu.phone || 'No phone') + ' · ' + cMeta(selCu.name), metaColor: cstat[selCu.name] && cstat[selCu.name].due > 0.001 ? '#9a3412' : '#5b6168', action: 'Change' }
+      : { name: 'Choose a customer', ini: '?', avBg: '#9aa0a6', meta: 'Search by name or phone', metaColor: '#5b6168', action: 'Choose' };
+    const cAddNew = () => { const q = (this.state.cq || '').trim(), isPhone = q && /^[\d\s+-]+$/.test(q); this.setState({ sheet: { step: 'custNew' }, cErr: '', cnew: { name: isPhone ? '' : q, phone: isPhone ? q : '', site: '' } }); };
+    const setCnew = {}; ['name', 'phone', 'site', 'limit'].forEach((k) => { setCnew[k] = (ev) => this.setState({ cErr: '', cnew: { ...this.state.cnew, [k]: ev.target.value } }); });
+    const saveCust = () => {
+      const st = this.state, f = st.cnew, name = (f.name || '').trim();
+      if (!name) { this.setState({ cErr: 'Enter the customer’s name.' }); return; }
+      const ex = st.customers.find((c) => c.name.toLowerCase() === name.toLowerCase());
+      this.setState({ sheet: null, cq: '', niErr: '', customers: ex ? st.customers : [{ name, phone: (f.phone || '').trim(), site: (f.site || '').trim(), limit: num(f.limit) > 0 ? Math.round(num(f.limit)) : null }, ...st.customers], ni: { ...st.ni, cust: ex ? ex.name : name } });
+    };
+    // plan delivery
+    const nd = s.nd;
+    const upNd = (patch) => this.setState({ ndErr: '', nd: { ...this.state.nd, ...patch } });
+    const chip = (on) => ({ bd: on ? '#c2410c' : '#e3e5e8', bg: on ? '#fff7ed' : '#fff' });
+    const ndTrucks = [['2B-4417', '10-wheel'], ['3A-1190', 'Crane'], ['2C-0582', 'Pickup']].map(([t, sub]) => ({ label: t, sub, ...chip(nd.truck === t), pick: () => upNd({ truck: t }) }));
+    const ndDrivers = ['Vuthy', 'Rith', 'Sophal'].map((d) => ({ label: d, ...chip(nd.driver === d), pick: () => upNd({ driver: d }) }));
+    const ndDates = [['Today', 'Dec 7'], ['Tomorrow', 'Dec 8'], ['Wed', 'Dec 9']].map(([l, d]) => ({ label: l, sub: d, ...chip(nd.date === d), pick: () => upNd({ date: d }) }));
+    const selW = waiting.filter((o) => nd.sel[o.id]);
+    const ndOrders = waiting.map((o) => { const on = !!nd.sel[o.id]; return { id: o.id, cust: o.cust, rev: fm(o.rev), checkedTxt: on ? 'true' : 'false',
+      items: o.items.map(([k, q]) => q + ' ' + P[k].unit + ' ' + P[k].name.split(' ').slice(0, 2).join(' ').toLowerCase()).join(', '),
+      bd: on ? '#c2410c' : '#e3e5e8', bg: on ? '#fff7ed' : '#fff', boxBd: on ? '#c2410c' : '#9aa0a6', boxBg: on ? '#c2410c' : '#fff', tick: on ? '✓' : '',
+      toggle: () => upNd({ sel: { ...this.state.nd.sel, [o.id]: !this.state.nd.sel[o.id] } }) }; });
+    const allOn = waiting.length > 0 && selW.length === waiting.length;
+    const ndAll = () => { const sel = {}; if (!allOn) waiting.forEach((o) => { sel[o.id] = true; }); upNd({ sel }); };
+    const load = {}; selW.forEach((o) => o.items.forEach(([k, q]) => { load[k] = (load[k] || 0) + q; }));
+    const ndLoad = Object.entries(load).map(([k, q]) => q + ' ' + P[k].unit + ' ' + P[k].name.split(' ').slice(0, 2).join(' ').toLowerCase()).join(' · ') + (selW.length ? ' · total ' + fkg(selW.reduce((a, o) => a + o.kg, 0)) : '');
+    const present = [...new Set(selW.map((o) => o.cust))];
+    const stopNames = [...nd.stopOrder.filter((c) => present.includes(c)), ...present.filter((c) => !nd.stopOrder.includes(c))];
+    const nDrops = stopNames.length;
+    const moveStop = (i, dir) => { const a = stopNames.slice(); const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; upNd({ stopOrder: a }); };
+    const ndDest = nd.destLoc || locOfC(stopNames[stopNames.length - 1]);
+    const ndMap = buildMap(stopNames, ndDest, 'Planned route map');
+    const ndLoc = { label: ndDest ? ndDest.label : 'Tick orders to see the route', coords: fc(ndDest), src: nd.destLoc ? 'Pinned by you' : 'Last stop’s saved site',
+      edit: () => this.setState({ sheet: { step: 'loc', ctx: 'nd', lat: ndDest ? ndDest.lat : WH.lat, lng: ndDest ? ndDest.lng : WH.lng, label: ndDest ? ndDest.label : 'Kiri warehouse', paste: '', err: '' } }) };
+    const ndProv = { name: nd.prov || autoDest(stopNames), src: nd.prov ? 'Chosen by you' : 'From the last stop’s customer', edit: () => this.setState({ sheet: { step: 'prov', ctx: 'nd', q: '' } }) };
+    const ndStops = stopNames.map((c, i) => ({ n: String(i + 1), cust: c, site: siteOf(c), up: () => moveStop(i, -1), down: () => moveStop(i, 1), noUp: i === 0, noDown: i === stopNames.length - 1, upOp: i === 0 ? '0.35' : '1', downOp: i === stopNames.length - 1 ? '0.35' : '1' }));
+    const costKeys = ['Fuel', 'Loading', 'Unloading', 'Other'];
+    const ndK = nd.cur === 'KHR' ? 1 / s.rate : 1;
+    const ndCostV = costKeys.reduce((a, k) => a + num(nd[k]), 0) * ndK;
+    const ndRev = selW.reduce((a, o) => a + o.rev, 0), ndCogs = selW.reduce((a, o) => a + o.cogs, 0), ndProfitV = ndRev - ndCogs - ndCostV;
+    const ndCosts = costKeys.map((k) => ({ label: k, value: nd[k] === '' ? 'Add' : fmC(num(nd[k]), nd.cur), ink: cc[k][1], valInk: nd[k] === '' ? '#9aa0a6' : '#17191c', open: () => this.setState({ sheet: { step: 'amt', field: k, v: nd[k], fresh: true } }) }));
+    const saveNd = () => {
+      const st = this.state, f = st.nd;
+      const ids = waiting.filter((o) => f.sel[o.id]).map((o) => o.id);
+      if (!ids.length) { this.setState({ ndErr: 'Tick at least one order to load.' }); return; }
+      const id = 'DLV-' + (208 + st.deliveries.length);
+      const exp = costKeys.filter((k) => num(f[k]) > 0).map((k) => ({ cat: k, amt: f.cur === 'KHR' ? num(f[k]) / st.rate : num(f[k]), cur: f.cur, orig: num(f[k]), rate: st.rate, note: 'Estimate' }));
+      this.setState({ deliveries: [...st.deliveries, { id, date: f.date, truck: f.truck, driver: f.driver, status: 'Scheduled', orders: ids, exp, dest: f.prov || autoDest(stopNames), destLoc: null, stops: stopNames, done: [] }],
+        orders: st.orders.map((o) => (ids.includes(o.id) ? { ...o, dlv: id } : o)),
+        nd: { ...f, sel: {}, prov: '', dest: '', destLoc: null, stopOrder: [], Fuel: '', Loading: '', Unloading: '', Other: '' }, tab: 'trips', sub: 'trip', tripSel: id });
+    };
+    let am = {};
+    if (sq.step === 'amt') {
+      const v = String(sq.v ?? '');
+      const isRate = sq.field === 'rate', amSym = isRate || s.nd.cur === 'KHR' ? '៛' : '$';
+      am = { title: isRate ? 'Today’s rate · ៛ per $1' : sq.field + ' cost (' + (amSym === '៛' ? 'riel' : 'dollars') + ')', show: amSym + (v === '' ? '0' : v), ink: v === '' ? '#9aa0a6' : '#17191c',
+        chips: (isRate ? [4000, 4050, 4100, 4150] : amSym === '៛' ? [20000, 50000, 100000, 200000] : [10, 25, 50, 100]).map((c) => ({ label: amSym + c.toLocaleString('en-US'), set: () => this.setState({ sheet: { ...this.state.sheet, v: String(c), fresh: true } }) })),
+        keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => ({ label: k === 'del' ? '⌫' : k, aria: k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : k, bg: k === 'del' || k === '.' ? '#e5e7eb' : '#fff',
+          press: () => {
+            const cur = this.state.sheet; let x = cur.fresh ? '' : String(cur.v ?? '');
+            if (k === 'del') x = String(cur.v ?? '').slice(0, -1);
+            else if (k === '.') { if (!x.includes('.')) x = (x || '0') + '.'; }
+            else { const dot = x.indexOf('.'); if (dot >= 0 && x.length - dot > 2) return; if (x.replace('.', '').length >= 7) return; x = x === '0' ? k : x + k; }
+            this.setState({ sheet: { ...cur, v: x, fresh: false } });
+          } })),
+        done: () => { const cur = this.state.sheet; if (cur.field === 'rate') { const r = Math.round(num(cur.v)); this.setState(r >= 1000 && r <= 10000 ? { sheet: null, rate: r, rateDate: 'Dec 7' } : { sheet: null }); return; } this.setState({ sheet: null, nd: { ...this.state.nd, [cur.field]: cur.v } }); } };
+    }
+
+    // province picker
+    const PROVS = ['Phnom Penh', 'Banteay Meanchey', 'Battambang', 'Kampong Cham', 'Kampong Chhnang', 'Kampong Speu', 'Kampong Thom', 'Kampot', 'Kandal', 'Kep', 'Koh Kong', 'Kratié', 'Mondulkiri', 'Oddar Meanchey', 'Pailin', 'Preah Sihanouk', 'Preah Vihear', 'Prey Veng', 'Pursat', 'Ratanakiri', 'Siem Reap', 'Stung Treng', 'Svay Rieng', 'Takéo', 'Tboung Khmum'];
+    let lp = {};
+    if (sq.step === 'prov') {
+      const tripP = sq.ctx === 'nd' ? null : s.deliveries.find((x) => x.id === sq.ctx);
+      const names = sq.ctx === 'nd' ? stopNames : tripP ? stopsOf(tripP) : [];
+      const cur = sq.ctx === 'nd' ? (s.nd.prov || autoDest(names)) : (tripP ? tripP.dest || autoDest(names) : '');
+      const pick = (name) => () => { const c = this.state.sheet.ctx; if (c === 'nd') this.setState({ sheet: null, nd: { ...this.state.nd, prov: name } }); else this.setState({ sheet: null, deliveries: this.state.deliveries.map((x) => (x.id === c ? { ...x, dest: name } : x)) }); };
+      const sty = (n) => ({ bd: n === cur ? '#c2410c' : '#e3e5e8', bg: n === cur ? '#fff7ed' : '#fff', selTxt: n === cur ? 'true' : 'false' });
+      const q = (sq.q || '').trim().toLowerCase();
+      const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const list = PROVS.filter((n) => !q || fold(n).includes(fold(q)));
+      const sugg = [...new Set(names.map(provOf))];
+      lp = { q: sq.q || '', setQ: (ev) => this.setState({ sheet: { ...this.state.sheet, q: ev.target.value } }), hasSuggest: !q && sugg.length > 0,
+        suggest: sugg.map((n) => ({ name: n, ...sty(n), pick: pick(n) })), list: list.map((n) => ({ name: n, ...sty(n), pick: pick(n) })), none: list.length === 0,
+        listLabel: q ? list.length + ' matching' : 'All 25 provinces and capital' };
+    }
+
+    // location picker
+    let lc = {}, locMap = { pins: [], route: '', aria: '' };
+    if (sq.step === 'loc') {
+      const cur = { lat: sq.lat, lng: sq.lng, label: sq.label };
+      const tripD = sq.ctx === 'nd' ? null : s.deliveries.find((x) => x.id === sq.ctx);
+      const names = sq.ctx === 'nd' ? stopNames : tripD ? stopsOf(tripD) : [];
+      locMap = { ...buildMap(names, cur, 'Tap to place destination pin'),
+        tap: (ev) => { const r = ev.currentTarget.getBoundingClientRect(); const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height; const lat = MB.n - fy * (MB.n - MB.s), lng = MB.w + fx * (MB.e - MB.w); this.setState({ sheet: { ...this.state.sheet, lat, lng, label: 'Pinned near ' + near({ lat, lng }), err: '' } }); } };
+      lc = { label: cur.label, coords: fc(cur), paste: sq.paste || '', hasErr: !!sq.err, err: sq.err,
+        chips: names.map((c, i) => { const l = locOfC(c); return l ? { label: (i + 1) + '. ' + c, bd: same(l, cur) ? '#15803d' : '#cfd3d8', bg: same(l, cur) ? '#f0fdf4' : '#fff', pick: () => this.setState({ sheet: { ...this.state.sheet, lat: l.lat, lng: l.lng, label: l.label, err: '' } }) } : null; }).filter(Boolean),
+        setPaste: (ev) => this.setState({ sheet: { ...this.state.sheet, paste: ev.target.value, err: '' } }),
+        applyPaste: () => { const m = String(this.state.sheet.paste || '').match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/); if (!m) { this.setState({ sheet: { ...this.state.sheet, err: 'Couldn’t find coordinates. Paste like 11.5800, 104.8950 or a Google Maps link.' } }); return; } const lat = parseFloat(m[1]), lng = parseFloat(m[2]); this.setState({ sheet: { ...this.state.sheet, lat, lng, label: 'Pasted location · ' + near({ lat, lng }), err: '' } }); },
+        done: () => { const sh2 = this.state.sheet, loc = { lat: sh2.lat, lng: sh2.lng, label: sh2.label }; if (sh2.ctx === 'nd') this.setState({ sheet: null, nd: { ...this.state.nd, destLoc: loc } }); else this.setState({ sheet: null, deliveries: this.state.deliveries.map((x) => (x.id === sh2.ctx ? { ...x, destLoc: loc } : x)) }); } };
+    }
+
+    // purchasing
+    const poPill = { Draft: ['#eef0f2', '#334155'], Ordered: ['#dbeafe', '#1e40af'], 'Partially received': ['#fef3c7', '#92400e'], Received: ['#dcfce7', '#166534'], 'Closed short': ['#e5e7eb', '#374151'] };
+    const pcs = s.pos.map((po) => {
+      const cur = po.cur || 'USD', r = po.rate || s.rate, kk = cur === 'KHR' ? 1 / r : 1;
+      const qx = (i, q) => (po.status === 'Closed short' && po.rq ? po.rq[i] : q);
+      const subC = po.lines.reduce((a, [, q, pr], i) => a + qx(i, q) * pr, 0), landC = Object.values(po.land).reduce((a, v) => a + v, 0), totalC = subC + landC, balC = totalC - po.paid;
+      return { ...po, cur, r, subC, totalC, balC, sub: subC * kk, total: totalC * kk, bal: balC * kk, lines2: po.lines.map(([k, q, pr], i) => ({ k, q, rq: po.rq ? po.rq[i] : (po.status === 'Received' ? q : 0), prC: pr, pr: pr * kk, lu: (q ? (q * pr + (subC ? landC * q * pr / subC : 0)) / q : pr) * kk })) };
+    });
+    const stockArr = Object.keys(P).map((k) => ({ k, ...s.stock[k], res: reserved[k] || 0, avail: s.stock[k].on - (reserved[k] || 0) }));
+    const lowN = stockArr.filter((x) => x.avail < x.re).length;
+    const toRecvN = pcs.filter((x) => x.status === 'Ordered').length;
+    const owedSupV = pcs.filter((x) => x.status !== 'Draft').reduce((a, x) => a + Math.max(0, x.bal), 0);
+    const supOf = { cem: 'Siam Cement Distributor', sand: 'Mekong Sand & Gravel', grav: 'Mekong Sand & Gravel', reb: 'Asia Steel Trading', brk: 'Kampot Brick Factory' };
+    const reorderQty = (x) => { const st = stepOf(P[x.k].unit); return Math.max(st, Math.ceil((x.re * 2 - x.avail) / st) * st); };
+    const segs = [['po', 'Purchases'], ['st', 'Stock levels']].map(([k, label]) => ({ label, go: setS({ seg: k }), bg: s.seg === k ? '#fff' : 'transparent', fg: s.seg === k ? '#17191c' : '#3f444a', sh: s.seg === k ? '0 1px 3px rgba(0,0,0,.15)' : 'none' }));
+    const poCards = pcs.slice().reverse().map((x) => ({ id: x.id, sup: x.sup, total: fmC(x.totalC, x.cur), status: x.status, sBg: poPill[x.status][0], sFg: poPill[x.status][1],
+      items: x.lines.map(([k, q]) => q + ' ' + P[k].unit + ' ' + P[k].name.split(' ').slice(0, 2).join(' ').toLowerCase()).join(' · '),
+      when: x.status === 'Received' ? 'received ' + x.recv : x.status === 'Ordered' ? 'expected ' + x.exp : 'not sent yet',
+      owe: x.status !== 'Draft' && x.bal > 0.001, oweTxt: 'We owe ' + fmC(x.balC, x.cur), open: setS({ tab: 'stock', sub: 'pod', poSel: x.id }) }));
+    const stockCards = stockArr.map((x) => { const p = P[x.k], low = x.avail < x.re, max = Math.max(x.re * 2, x.on, 1); return { name: p.name, on: x.avail.toLocaleString('en-US') + ' ' + p.unit, sub: x.on.toLocaleString('en-US') + ' on hand · ' + x.res.toLocaleString('en-US') + ' reserved · reorder at ' + x.re + ' · avg ' + fm(x.avg), w: Math.max(0, Math.min(100, x.avail / max * 100)).toFixed(0) + '%', mark: (x.re / max * 100).toFixed(0) + '%', barC: low ? '#dc2626' : '#15803d', low, abbr: tints[x.k][2], tint: tints[x.k][0], ink: tints[x.k][1], suggest: reorderQty(x) + ' ' + p.unit,
+      reorder: () => this.setState({ sub: 'npo', npErr: '', np: { ...this.state.np, sup: supOf[x.k], lines: [{ k: x.k, q: String(reorderQty(x)), pr: costIn(p.cost, this.state.np.cur) }] } }) }; });
+    const px = pcs.find((x) => x.id === s.poSel) || pcs[0];
+    const ord = ['Draft', 'Ordered', 'Received'], si = { Draft: 0, Ordered: 1, 'Partially received': 1, Received: 2, 'Closed short': 2 }[px.status];
+    const updPo = (patch) => this.setState({ pos: this.state.pos.map((x) => (x.id === px.id ? { ...x, ...patch } : x)) });
+    const pv = { id: px.id, sup: px.sup, date: px.date, terms: px.terms, status: px.status, sBg: poPill[px.status][0], sFg: poPill[px.status][1],
+      when: px.status === 'Received' || px.status === 'Closed short' ? 'received ' + px.recv : px.status === 'Partially received' ? 'part received, rest expected' : 'expected ' + px.exp,
+      steps: ord.map((t, i) => ({ label: t, c: i <= si ? '#c2410c' : '#e3e5e8', ink: i <= si ? '#17191c' : '#5b6168' })),
+      lines: px.lines2.map((l) => ({ name: P[l.k].name, qty: (px.status === 'Partially received' || px.status === 'Closed short' ? l.rq + ' of ' : '') + l.q + ' ' + P[l.k].unit + ' × ' + fmC(l.prC, px.cur), amt: fmC(l.q * l.prC, px.cur), lu: 'Landed cost ' + fm(l.lu) + ' / ' + P[l.k].unit })),
+      landed: Object.entries(px.land).map(([k, v]) => ({ label: k, amt: fmC(v, px.cur) })),
+      sub: fmC(px.subC, px.cur), total: fmC(px.totalC, px.cur), paid: fmC(px.paid, px.cur), bal: fmC(Math.max(0, px.balC), px.cur), rateTxt: (px.cur === 'KHR' ? 'Billed in riel' : 'Billed in dollars') + ' · $1 = ៛' + px.r.toLocaleString('en-US'), alt: '≈ ' + (px.cur === 'KHR' ? fm(px.total) : fmK(px.totalC * px.r)) + ' total', balColor: px.bal > 0.001 ? '#9a3412' : '#15803d',
+      canSend: px.status === 'Draft', canReceive: px.status === 'Ordered' || px.status === 'Partially received', canPay: px.status !== 'Draft' && px.bal > 0.001, isReceived: px.status === 'Received' || px.status === 'Closed short' || px.status === 'Partially received',
+      recvNote: (px.status === 'Partially received' ? 'Part received ' : px.status === 'Closed short' ? 'Closed short ' : 'Received into stock ') + (px.recv || '') + (px.short ? ' · ' + px.short : ' · everything arrived'),
+      send: () => updPo({ status: 'Ordered' }), pay: () => updPo({ paid: px.totalC }),
+      startRcv: () => this.setState({ sub: 'rcv', rcv: { id: px.id, act: 'backorder', q: px.lines2.map((l) => String(Math.max(0, l.q - (l.rq || 0)))) } }) };
+    const rc = s.rcv && s.rcv.id === px.id ? s.rcv : { id: px.id, act: 'backorder', q: px.lines2.map((l) => String(Math.max(0, l.q - (l.rq || 0)))) };
+    let rcvShort = 0;
+    const rcvLines = px.lines2.map((l, i) => {
+      const p = P[l.k], st = stepOf(p.unit), got = num(rc.q[i]), due = l.q - (l.rq || 0), diff = got - due;
+      if (diff < 0) rcvShort++;
+      const setQ = (v) => this.setState({ rcv: { ...rc, q: rc.q.map((x, j) => (j === i ? fq(Math.max(0, v)) : x)) } });
+      return { name: p.name, ordered: (l.rq ? 'Still due ' + fq(due) + ' of ' + l.q : 'Ordered ' + l.q) + ' ' + p.unit, got: fq(got) + ' ' + p.unit, dec: () => setQ(got - st), inc: () => setQ(got + st), all: () => setQ(due),
+        state: diff === 0 ? 'All arrived' : diff < 0 ? 'Short ' + fq(-diff) + ' ' + p.unit : 'Extra ' + fq(diff) + ' ' + p.unit,
+        sC: diff === 0 ? '#166534' : diff < 0 ? '#9a3412' : '#1e40af', sBg: diff === 0 ? '#dcfce7' : diff < 0 ? '#ffedd5' : '#dbeafe' };
+    });
+    const confirmRcv = () => {
+      const stock = { ...this.state.stock }, shorts = [];
+      const act = rc.act || 'backorder', rq = [];
+      px.lines2.forEach((l, i) => { const got = num(rc.q[i]), due = l.q - (l.rq || 0); rq.push((l.rq || 0) + got); if (got < due) shorts.push(P[l.k].name.split(' ')[0] + ' short ' + fq(due - got) + ' ' + P[l.k].unit); if (got > 0) { const c = stock[l.k], on = c.on + got; stock[l.k] = { ...c, on, avg: (c.on * c.avg + got * l.lu) / on }; } });
+      const status = !shorts.length ? 'Received' : act === 'backorder' ? 'Partially received' : 'Closed short';
+      const short = shorts.length ? shorts.join(', ') + (act === 'backorder' ? ' · back-ordered' : ' · closed, not coming') : '';
+      this.setState({ stock, rcv: null, sub: 'pod', pos: this.state.pos.map((x) => (x.id === px.id ? { ...x, status, recv: 'Dec 7', rq, short } : x)) });
+    };
+    const np = s.np;
+    const upNp = (patch) => this.setState({ npErr: '', np: { ...this.state.np, ...patch } });
+    const setNp = {}; ['sup', 'exp', 'terms', 'transport', 'unloading', 'paid'].forEach((k) => { setNp[k] = (ev) => upNp({ [k]: ev.target.value }); });
+    const npK = kOf('np'), npTotalV = NP.sub + num(np.transport) + num(np.unloading);
+    const npId = 'PO-' + String(311 + s.pos.length);
+    const lowAdd = stockArr.filter((x) => x.avail < x.re && !np.lines.some((l) => l.k === x.k));
+    const addLow = () => upNp({ lines: [...this.state.np.lines, ...lowAdd.map((x) => ({ k: x.k, q: String(reorderQty(x)), pr: costIn(P[x.k].cost, this.state.np.cur) }))] });
+    const saveNp = () => {
+      const st = this.state, f = st.np;
+      const lines = f.lines.filter((l) => num(l.q) > 0).map((l) => [l.k, num(l.q), num(l.pr)]);
+      if (!lines.length) { this.setState({ npErr: 'Add at least one material.' }); return; }
+      const land = {}; if (num(f.transport)) land.Transport = num(f.transport); if (num(f.unloading)) land.Unloading = num(f.unloading);
+      const id = 'PO-' + String(311 + st.pos.length);
+      this.setState({ pos: [...st.pos, { id, sup: f.sup, date: 'Dec 7', exp: f.exp, terms: f.terms, status: 'Ordered', cur: f.cur, rate: st.rate, lines, land, paid: num(f.paid) }], poSel: id, sub: 'pod', tab: 'stock', seg: 'po',
+        np: { ...f, lines: [], transport: '', unloading: '', paid: '' } });
+    };
+
+    const L = (label, v, o) => ({ label, value: fm(v), indent: o.i ? '14px' : '0', rule: o.r ? '1px solid #e3e5e8' : '0', weight: o.b ? '700' : '400', color: o.c || '#17191c', size: o.big ? '18px' : '15px' });
+    const ct = { Fuel: 0, Loading: 0, Unloading: 0, Other: 0 }; dl.forEach((x) => x.exp.forEach((e) => { ct[e.cat] += e.amt; }));
+    const pl = [L('Revenue', rev, { b: 1 }), L('Materials', -cogs, { i: 1 }), L('Gross profit', rev - cogs, { b: 1, r: 1 }), L('Fuel', -ct.Fuel, { i: 1 }), L('Loading', -ct.Loading, { i: 1 }), L('Unloading', -ct.Unloading, { i: 1 }), L('Other trip costs', -ct.Other, { i: 1 }), L('After deliveries', rev - cogs - dExp, { b: 1, r: 1 }), L('Overhead', -oh, { i: 1 }), L('Net profit · ' + pc(net, rev), net, { b: 1, r: 1, c: pCol(net), big: 1 })];
+
+    return {
+      crumb: titles[view][0], title: titles[view][1], hasBack: !!s.sub, noBack: !s.sub, back: setS({ sub: s.sub === 'rcv' ? 'pod' : null }),
+      isHome: view === 'home', isInv: view === 'inv', isInvD: view === 'invd', isNi: view === 'ni', isTrips: view === 'trips', isTrip: view === 'trip', isPl: view === 'pl', isStock: view === 'stock', isPod: view === 'pod', isRcv: view === 'rcv', isNpo: view === 'npo', isNd: view === 'nd', isAmt: sq.step === 'amt', am, cr: crCalc(), isCust: sq.step === 'cust', isReview: sq.step === 'review', isLoc: sq.step === 'loc', isProv: sq.step === 'prov', lp, ndProv, lc, locMap, ndMap, ndLoc, tpMap, rv, sl, openReview, sheetLabel: sq.step === 'review' ? 'Review invoice' : sq.step === 'cust' || sq.step === 'custNew' ? 'Choose customer' : sq.step === 'amt' ? 'Enter amount' : sq.step === 'loc' || sq.step === 'prov' ? 'Destination province or city' : 'Add item', isCustNew: sq.step === 'custNew',
+      cs, custList, noCust: custList.length === 0, cq: s.cq || '', setCq: (ev) => this.setState({ cq: ev.target.value }), cAddNew, cAddLabel: (s.cq || '').trim() ? 'Add “' + s.cq.trim() + '” as new customer' : 'New customer', cListLabel: (s.cq || '').trim() ? custList.length + ' matching' : 'All customers · most active first',
+      openCust: () => this.setState({ sheet: { step: 'cust' } }), cnew: s.cnew, setCnew, saveCust, hasCErr: !!s.cErr, cErr: s.cErr, segPo: s.seg === 'po', segSt: s.seg === 'st',
+      goTrips: setS({ tab: 'trips', sub: null }), goInv: setS({ tab: 'inv', sub: null }), tabs,
+      net: fm(net), netMargin: pc(net, rev),
+      mini: [{ label: 'Revenue', value: fm(rev) }, { label: 'Materials', value: fm(cogs) }, { label: 'Trip costs', value: fm(dExp) }, { label: 'Overhead', value: fm(oh) }],
+      waitCount: waiting.length, waitValue: fm(waiting.reduce((a, o) => a + o.rev, 0)), dueTotal: fm(due.reduce((a, o) => a + o.bal, 0)), dueCount: due.length,
+      trips, invPills, invRows, iv, tp, cats, ne: s.ne, setNe, addExp,
+      ni, setNi, niLines, openPick, closeSheet, prods, noProds: prods.length === 0, search: s.search || '', setSearch: (ev) => this.setState({ search: ev.target.value }), sheetOpen: !!s.sheet, isPick: sq.step === 'pick', isQty: sq.step === 'qty', sh, niEmpty: ni.lines.length === 0, isNewCust: ni.cust === '__new',
+      niTotal: fmC(niTotal, ni.cur), niBal: fmC(niTotal - niPaid, ni.cur), niAlt: '≈ ' + (ni.cur === 'KHR' ? fm(niTotal * niK) : fmK(niTotal * s.rate)), niSym: ni.cur === 'KHR' ? '៛' : '$',
+      methodChips: ['Cash', 'Bank transfer', 'Mobile payment', 'Cheque'].map((m) => { const on = ni.method === m; return { label: m, on: on ? 'true' : 'false', pick: () => upNi({ method: m }), bd: on ? '#c2410c' : '#e3e5e8', bg: on ? '#fff7ed' : '#fff', dot: on ? '#c2410c' : '#9aa0a6', fill: on ? '#c2410c' : 'transparent' }; }),
+      niCurs: segOf(ni.cur, (c) => setCur('ni', c, 100, ['disc'])), npCurs: segOf(np.cur, (c) => setCur('np', c, 50, ['transport', 'unloading', 'paid'])), npSym: np.cur === 'KHR' ? '៛' : '$',
+      neCurs: segOf(s.ne.cur, (c) => this.setState({ ne: { ...this.state.ne, cur: c } })), neSym: s.ne.cur === 'KHR' ? '៛' : '$', ndCurs: segOf(nd.cur, (c) => { const f = this.state.nd; if (f.cur === c) return; const patch = { cur: c }; ['Fuel', 'Loading', 'Unloading', 'Other'].forEach((x) => { patch[x] = convStr(f[x], c, 100); }); this.setState({ nd: { ...f, ...patch } }); }),
+      rateTxt: '៛' + s.rate.toLocaleString('en-US'), rateDate: s.rateDate, openRate: () => this.setState({ sheet: { step: 'amt', field: 'rate', v: String(this.state.rate), fresh: true } }), niGp: fm(niGp), niGpColor: pCol(niGp), niMargin: pc(niGp, niTotal), saveNi, hasNiErr: !!s.niErr, niErr: s.niErr, pl,
+      goStock: setS({ tab: 'stock', sub: null }), goNd: setS({ tab: 'trips', sub: 'nd', ndErr: '' }),
+      ndStops, ndDestAuto: autoDest(stopNames), setNdDest: (ev) => upNd({ dest: ev.target.value }),
+      ndTrucks, ndDrivers, ndDates, ndOrders, ndAll, ndAllLabel: allOn ? 'Clear all' : 'Select all', ndHasOrders: waiting.length > 0, ndNoOrders: waiting.length === 0, ndHasSel: selW.length > 0,
+      ndLoad, ndDrops: nDrops + (nDrops === 1 ? ' drop-off' : ' drop-offs') + ' · revenue ' + fm(ndRev), ndCosts, ndSelN: selW.length, ndCost: fm(ndCostV), ndProfit: fm(ndProfitV), ndProfitColor: pCol(ndProfitV), saveNd, hasNdErr: !!s.ndErr, ndErr: s.ndErr, goPl: setS({ tab: 'home', sub: 'pl' }), goNpo: setS({ tab: 'stock', sub: 'npo', npErr: '' }), sheetBack: openPickC(sctx), openPickNp: openPickC('np'),
+      lowN, toRecvN, owedSup: fm(owedSupV), segs, poCards, stockCards, pv, rcvLines, confirmRcv, rcvHasShort: rcvShort > 0, shortOpts: [['backorder', 'Keep the rest as back-order', 'Order stays open; receive the missing goods later'], ['close_short', 'Close short', 'Missing goods are cancelled and the amount owed is reduced']].map(([k2, label, sub]) => { const on = (rc.act || 'backorder') === k2; return { label, sub, on: on ? 'true' : 'false', bd: on ? '#c2410c' : '#e3e5e8', bg: on ? '#fff7ed' : '#fff', pick: () => this.setState({ rcv: { ...rc, act: k2 } }) }; }), rcvDone: rcvLines.length + ' lines counted', rcvFlag: rcvShort ? rcvShort + ' short' : 'Complete', rcvColor: rcvShort ? '#9a3412' : '#166534',
+      np, setNp, npLines: NP.lines, npEmpty: np.lines.length === 0, npTotal: fmC(npTotalV, np.cur), npOwe: fmC(Math.max(0, npTotalV - num(np.paid)), np.cur), npAlt: '≈ ' + (np.cur === 'KHR' ? fm(npTotalV * npK) : fmK(npTotalV * s.rate)), npId, addLow, hasLowAdd: lowAdd.length > 0, lowAddN: lowAdd.length, saveNp, hasNpErr: !!s.npErr, npErr: s.npErr
+    };
+  }
+}
+</script>
+</body>
+</html>

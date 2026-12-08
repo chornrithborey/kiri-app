@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material sales app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#17191c;background:#f3f4f6;font-size:14px}
+h1,h2,h3{font-family:Archivo,sans-serif;margin:0;color:#17191c}
+a{color:#c2410c}a:hover{color:#9a3412}
+.card{background:#fff;border:1px solid #e3e5e8;border-radius:12px}
+.hd{display:grid;gap:12px;padding:10px 16px;font-size:12px;font-weight:600;color:#5b6168;border-bottom:1px solid #e3e5e8}
+.rw{display:grid;gap:12px;padding:12px 16px;align-items:center;border:0;border-bottom:1px solid #eef0f2;background:transparent;width:100%;text-align:left;font:inherit;color:inherit}
+button.rw{cursor:pointer}button.rw:hover{background:#fafafa}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #cfd3d8;background:#fff;color:#17191c;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#c2410c;border-color:#c2410c;color:#fff}.btn.pri:hover{background:#9a3412}
+.in{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px solid #cfd3d8;border-radius:8px;background:#fff;color:#17191c;width:100%;box-sizing:border-box}
+.lab{font-size:12px;font-weight:600;color:#5b6168;display:flex;flex-direction:column;gap:6px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fb923c;outline-offset:2px}
+.sx{overflow-x:auto}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #f3f4f6">
+
+<nav aria-label="Main" style="flex: 1 1 220px; background: #16181b; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 22px">
+    <div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 8px; background: #ea580c; display: grid; place-items: center; font: 800 17px Archivo, sans-serif; color: #16181b">K</div>
+    <div>
+      <div style="font: 700 15px Archivo, sans-serif; color: #fff">Kiri Building Supply</div>
+      <div style="font-size: 12px; color: #a3a8ae">Sales &amp; operations</div>
+    </div>
+  </div>
+  <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+    <button onClick="{{n.go}}" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; font: 600 14px Inter, sans-serif; cursor: pointer; text-align: left; background: {{n.bg}}; color: {{n.fg}}">
+      <span>{{n.label}}</span>
+      <sc-if value="{{n.hasBadge}}" hint-placeholder-val="{{false}}"><span style="background: #ea580c; color: #16181b; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px">{{n.badge}}</span></sc-if>
+    </button>
+  </sc-for>
+  <div style="margin-top: auto; padding: 24px 12px 0; font-size: 12px; color: #a3a8ae">Prototype · sample data<br>Week of Dec 1–7, 2026</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px clamp(16px, 3vw, 40px) 56px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+  <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+    <div>
+      <div style="font-size: 13px; color: #5b6168; font-weight: 500">{{crumb}}</div>
+      <h1 style="font-size: 32px; line-height: 1.1; margin-top: 4px">{{title}}</h1>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+      <sc-if value="{{rt.view}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{rt.open}}" aria-label="Today’s exchange rate, {{rt.txt}}. Change rate" style="background: #f0fdf4; border-color: #bbf7d0; color: #166534">$1 = {{rt.txt}} · {{rt.date}}</button></sc-if>
+      <sc-if value="{{rt.editing}}" hint-placeholder-val="{{false}}"><span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap"><label for="rate-in" style="font-weight: 600; font-size: 14px">$1 = ៛</label><input id="rate-in" class="in" type="number" min="1000" step="10" value="{{rt.draft}}" onChange="{{rt.setDraft}}" style="width: 110px"><button class="btn pri" onClick="{{rt.save}}">Save rate</button><button class="btn" onClick="{{rt.cancel}}">Cancel</button></span></sc-if>
+      <button class="btn" onClick="{{goNpo}}">+ New purchase</button>
+      <button class="btn" onClick="{{goNi}}">+ New invoice</button>
+      <button class="btn pri" onClick="{{goNew}}">+ New delivery</button>
+    </div>
+  </header>
+
+  <!-- DASHBOARD -->
+  <sc-if value="{{isDash}}" hint-placeholder-val="{{true}}">
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 13px; color: #5b6168; font-weight: 500">{{k.label}}</div>
+          <div style="font: 700 30px/1.1 Archivo, sans-serif; color: {{k.color}}; font-variant-numeric: tabular-nums">{{k.value}}</div>
+          <div style="font-size: 13px; color: #5b6168">{{k.sub}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size: 12px; color: #5b6168; margin-top: -8px">All figures in US dollars. Riel amounts are converted at the rate saved on each invoice, purchase or expense.</div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px">
+      <div class="card" style="padding: 16px 20px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #fff7ed; border-color: #fed7aa">
+        <div>
+          <div style="font-weight: 600">{{waitCount}} orders waiting for a truck</div>
+          <div style="font-size: 13px; color: #6b4a2e">{{waitValue}} invoiced, no delivery planned yet</div>
+        </div>
+        <button class="btn pri" onClick="{{goNew}}">Plan delivery</button>
+      </div>
+      <div class="card" style="padding: 16px 20px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap">
+        <div>
+          <div style="font-weight: 600">{{dueTotal}} still to collect</div>
+          <div style="font-size: 13px; color: #5b6168">across {{dueCount}} unpaid or part-paid invoices</div>
+        </div>
+        <button class="btn" onClick="{{goInv}}">View invoices</button>
+      </div>
+      <div class="card" style="padding: 16px 20px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap">
+        <div>
+          <div style="font-weight: 600">{{lowCount}} materials low on stock</div>
+          <div style="font-size: 13px; color: #5b6168">{{owedSup}} owed to suppliers · {{toRecv}} orders to receive</div>
+        </div>
+        <button class="btn" onClick="{{goPo}}">View purchases</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px">
+      <section class="card" style="padding: 20px">
+        <h2 style="font-size: 17px">Where this week’s revenue went</h2>
+        <div style="font-size: 13px; color: #5b6168; margin: 4px 0 16px">Share of {{revTotal}} invoiced</div>
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <sc-for list="{{flow}}" as="f" hint-placeholder-count="4">
+            <div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px"><span style="font-weight: 500">{{f.label}}</span><span class="n">{{f.value}} · {{f.pct}}</span></div>
+              <div style="height: 10px; border-radius: 5px; background: #eef0f2"><div style="height: 10px; border-radius: 5px; width: {{f.w}}; background: {{f.color}}"></div></div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section class="card" style="padding: 20px">
+        <h2 style="font-size: 17px">Expenses by type</h2>
+        <div style="font-size: 13px; color: #5b6168; margin: 4px 0 16px">Trip costs and overhead, {{expTotal}} in total</div>
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <sc-for list="{{expTypes}}" as="e" hint-placeholder-count="5">
+            <div>
+              <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px"><span style="font-weight: 500">{{e.label}}</span><span class="n">{{e.value}}</span></div>
+              <div style="height: 10px; border-radius: 5px; background: #eef0f2"><div style="height: 10px; border-radius: 5px; width: {{e.w}}; background: {{e.color}}"></div></div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 12px">
+        <h2 style="font-size: 17px">Recent deliveries</h2>
+        <button class="btn" onClick="{{goDlv}}">All deliveries</button>
+      </div>
+      <div class="sx"><div style="min-width: 820px">
+        <div class="hd" style="grid-template-columns: 90px 64px minmax(170px, 1.5fr) 60px 100px 100px 100px 110px"><span>Delivery</span><span>Date</span><span>Truck · driver</span><span class="n">Orders</span><span class="n">Revenue</span><span class="n">Trip cost</span><span class="n">Profit</span><span>Status</span></div>
+        <sc-for list="{{dlvRows}}" as="d" hint-placeholder-count="3">
+          <button class="rw" onClick="{{d.open}}" style="grid-template-columns: 90px 64px minmax(170px, 1.5fr) 60px 100px 100px 100px 110px">
+            <span style="font-weight: 600; color: #c2410c">{{d.id}}</span><span>{{d.date}}</span><span>{{d.truck}} · {{d.driver}}</span><span class="n">{{d.nOrders}}</span><span class="n">{{d.rev}}</span><span class="n">{{d.exp}}</span><span class="n" style="font-weight: 600; color: {{d.pColor}}">{{d.profit}}</span><span><span style="background: {{d.sBg}}; color: {{d.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap">{{d.status}}</span></span>
+          </button>
+        </sc-for>
+      </div></div>
+    </section>
+  </div>
+  </sc-if>
+
+  <!-- INVOICES -->
+  <sc-if value="{{isInv}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 999 1 520px; min-width: 0">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid #e3e5e8">
+        <sc-for list="{{invPills}}" as="p" hint-placeholder-count="4">
+          <button onClick="{{p.go}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <div class="sx"><div style="min-width: 680px">
+        <div class="hd" style="grid-template-columns: 84px 56px minmax(150px, 1.4fr) 76px 96px 96px 84px"><span>Invoice</span><span>Date</span><span>Customer</span><span>Delivery</span><span class="n">Total</span><span class="n">Balance</span><span>Status</span></div>
+        <sc-for list="{{invRows}}" as="r" hint-placeholder-count="6">
+          <button class="rw" onClick="{{r.open}}" style="grid-template-columns: 84px 56px minmax(150px, 1.4fr) 76px 96px 96px 84px; background: {{r.bg}}">
+            <span style="font-weight: 600">{{r.id}}</span><span>{{r.date}}</span><span>{{r.cust}}</span><span style="color: {{r.dColor}}">{{r.dlv}}</span><span class="n">{{r.total}}</span><span class="n">{{r.bal}}</span><span><span style="background: {{r.sBg}}; color: {{r.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">{{r.status}}</span></span>
+          </button>
+        </sc-for>
+      </div></div>
+    </section>
+
+    <section class="card" aria-label="Invoice detail" style="flex: 1 1 360px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+        <div>
+          <div style="font: 800 13px Archivo, sans-serif; color: #5b6168; letter-spacing: .02em">INVOICE</div>
+          <h2 style="font-size: 24px">{{iv.id}}</h2>
+          <div style="font-size: 13px; color: #5b6168">Issued {{iv.date}}, 2026 · {{iv.terms}}</div>
+        </div>
+        <span style="background: {{iv.sBg}}; color: {{iv.sFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">{{iv.status}}</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+        <div><div style="color: #5b6168">From</div><div style="font-weight: 600">Kiri Building Supply</div><div>St. 271, Warehouse 4</div></div>
+        <div><div style="color: #5b6168">Bill to</div><div style="font-weight: 600">{{iv.cust}}</div><div>Delivery to site</div></div>
+      </div>
+      <div style="border-top: 1px solid #e3e5e8">
+        <sc-for list="{{iv.lines}}" as="l" hint-placeholder-count="2">
+          <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eef0f2">
+            <div><div style="font-weight: 500">{{l.name}}</div><div style="font-size: 13px; color: #5b6168">{{l.qtyTxt}}</div></div>
+            <div class="n" style="font-weight: 500">{{l.amt}}</div>
+          </div>
+        </sc-for>
+        <sc-for list="{{iv.extra}}" as="x" hint-placeholder-count="0">
+          <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eef0f2"><span>{{x.label}}</span><span class="n">{{x.amt}}</span></div>
+        </sc-for>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0 4px; font-size: 13px; color: #5b6168"><span>Paid so far{{iv.paysTxt}}</span><span class="n">{{iv.paid}}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 4px 0"><span style="font: 700 16px Archivo, sans-serif">Balance due</span><span class="n" style="font: 700 20px Archivo, sans-serif">{{iv.bal}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168"><span>{{iv.rateTxt}}</span><span class="n">{{iv.alt}}</span></div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <sc-if value="{{iv.canPay}}" hint-placeholder-val="{{true}}"><button class="btn pri" onClick="{{iv.pay}}">Record full payment</button></sc-if>
+        <button class="btn">Print / PDF</button>
+      </div>
+      <div style="background: #f6f7f8; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <div style="font-weight: 600; color: #5b6168">Internal · not printed on invoice</div>
+        <div style="display: flex; justify-content: space-between"><span>Cost of materials</span><span class="n">{{iv.cogs}}</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Share of trip expenses {{iv.dlvTxt}}</span><span class="n">{{iv.alloc}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; color: {{iv.pColor}}"><span>Profit on this invoice</span><span class="n">{{iv.profit}} · {{iv.margin}}</span></div>
+        <sc-if value="{{iv.noDlv}}" hint-placeholder-val="{{false}}"><div style="color: #9a3412">Not on a truck yet — profit will drop once trip costs are added. <button onClick="{{goNew}}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #c2410c; text-decoration: underline; cursor: pointer">Plan delivery</button></div></sc-if>
+      </div>
+    </section>
+  </div>
+  </sc-if>
+
+  <!-- NEW INVOICE -->
+  <sc-if value="{{isNi}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 999 1 520px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 24px">
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">1. Customer</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+          <div style="grid-column: span 2; position: relative; display: flex; flex-direction: column; gap: 6px">
+            <label class="lab" for="ni-cust">Bill to</label>
+            <div style="position: relative">
+              <input id="ni-cust" class="in" type="search" role="combobox" aria-autocomplete="list" aria-expanded="{{cb.openTxt}}" aria-controls="ni-cust-list" autocomplete="off" placeholder="Search customer name or phone" value="{{cb.text}}" onChange="{{cb.type}}" onFocus="{{cb.open}}" onClick="{{cb.open}}" style="padding-left: 38px">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6168" stroke-width="2.2" stroke-linecap="round" style="position: absolute; left: 12px; top: 13px; pointer-events: none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+            </div>
+            <sc-if value="{{cb.isOpen}}" hint-placeholder-val="{{false}}">
+              <div id="ni-cust-list" role="listbox" style="position: absolute; top: 74px; left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #cfd3d8; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.14); max-height: 320px; overflow-y: auto; padding: 4px">
+                <sc-for list="{{cb.list}}" as="c" hint-placeholder-count="5">
+                  <button role="option" aria-selected="{{c.selTxt}}" onClick="{{c.pick}}" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 8px; background: {{c.bg}}; font: 14px Inter, sans-serif; color: #17191c; cursor: pointer; text-align: left">
+                    <span aria-hidden="true" style="width: 34px; height: 34px; flex: none; border-radius: 50%; background: #16181b; color: #fff; display: grid; place-items: center; font: 700 13px Archivo, sans-serif">{{c.ini}}</span>
+                    <span style="flex: 1; min-width: 0"><span style="font-weight: 600">{{c.name}}</span><br><span style="font-size: 12px; color: #5b6168">{{c.phone}} · {{c.site}}</span></span>
+                    <span style="font-size: 12px; font-weight: 600; color: {{c.oweColor}}; white-space: nowrap">{{c.meta}}</span>
+                  </button>
+                </sc-for>
+                <sc-if value="{{cb.none}}" hint-placeholder-val="{{false}}"><div style="padding: 12px 10px; font-size: 13px; color: #5b6168">No customer matches “{{cb.q}}”.</div></sc-if>
+                <div style="display: flex; gap: 6px; border-top: 1px solid #eef0f2; margin-top: 4px; padding-top: 4px">
+                  <button onClick="{{cb.addNew}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: #fff7ed; color: #9a3412; font: 600 14px Inter, sans-serif; cursor: pointer; text-align: left; padding: 0 12px">+ {{cb.addLabel}}</button>
+                  <button onClick="{{cb.close}}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #f3f4f6; color: #3f444a; font: 600 14px Inter, sans-serif; cursor: pointer">Close</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{cb.hasSel}}" hint-placeholder-val="{{true}}"><div style="font-size: 12px; color: #5b6168">{{cb.selMeta}}</div></sc-if>
+            <sc-if value="{{cl.show}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px">
+                <sc-if value="{{cl.view}}" hint-placeholder-val="{{true}}"><span>Credit limit: <b>{{cl.txt}}</b></span><button onClick="{{cl.open}}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #c2410c; text-decoration: underline; cursor: pointer">{{cl.editLabel}}</button></sc-if>
+                <sc-if value="{{cl.editing}}" hint-placeholder-val="{{false}}"><label for="cl-in" style="font-weight: 600">Credit limit $</label><input id="cl-in" class="in" type="number" min="0" step="100" placeholder="No limit" value="{{cl.draft}}" onChange="{{cl.setDraft}}" style="width: 130px"><button class="btn pri" onClick="{{cl.save}}" style="min-height: 40px">Save</button><button class="btn" onClick="{{cl.cancel}}" style="min-height: 40px">Cancel</button><span style="color: #5b6168">Blank = no limit</span></sc-if>
+              </div>
+            </sc-if>
+          </div>
+          <label class="lab">Invoice date<input class="in" value="{{ni.date}}" onChange="{{setNi.date}}"></label>
+          <label class="lab">Invoice currency<select class="in" value="{{ni.cur}}" onChange="{{setNiCur}}"><option value="USD">USD · US dollar ($)</option><option value="KHR">KHR · Khmer riel (៛)</option></select></label>
+          <label class="lab">Payment terms
+            <select class="in" value="{{ni.terms}}" onChange="{{setNi.terms}}"><option>Due on receipt</option><option>Due in 7 days</option><option>Due in 15 days</option><option>Due in 30 days</option></select>
+          </label>
+        </div>
+        <sc-if value="{{isNewCust}}" hint-placeholder-val="{{false}}">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; padding: 14px; background: #fff7ed; border-radius: 10px">
+            <label class="lab">Customer name<input class="in" placeholder="Company or person" value="{{ni.newCust}}" onChange="{{setNi.newCust}}"></label>
+            <label class="lab">Phone<input class="in" type="tel" placeholder="012 345 678" value="{{ni.phone}}" onChange="{{setNi.phone}}"></label>
+            <label class="lab">Site address<input class="in" placeholder="Where to deliver" value="{{ni.site}}" onChange="{{setNi.site}}"></label>
+          </div>
+        </sc-if>
+      </div>
+
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">2. Materials</h2>
+        <div class="sx"><div style="min-width: 600px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: grid; grid-template-columns: minmax(200px, 1fr) 96px 110px 110px 44px; gap: 10px; font-size: 12px; font-weight: 600; color: #5b6168"><span>Product</span><span>Quantity</span><span>Unit price ({{niSym}})</span><span class="n">Line total</span><span></span></div>
+          <sc-for list="{{niLines}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #eef0f2">
+              <div style="display: grid; grid-template-columns: minmax(200px, 1fr) 96px 110px 110px 44px; gap: 10px; align-items: center">
+                <div style="display: flex; flex-direction: column; min-width: 0">
+                  <button class="in" onClick="{{l.togglePick}}" aria-haspopup="listbox" aria-expanded="{{l.pickTxt}}" style="text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-color: {{l.pickBd}}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.pName}}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+                </div>
+                <input class="in" aria-label="Quantity" type="number" min="0" placeholder="0" value="{{l.q}}" onChange="{{l.setQ}}">
+                <input class="in" aria-label="Unit price" type="number" min="0" step="{{niStep}}" value="{{l.pr}}" onChange="{{l.setP}}">
+                <span class="n" style="font-weight: 600">{{l.total}}</span>
+                <sc-if value="{{l.canRemove}}" hint-placeholder-val="{{true}}"><button aria-label="Remove item" onClick="{{l.remove}}" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #5b6168; cursor: pointer; font-size: 20px">×</button></sc-if>
+              </div>
+<sc-if value="{{l.picking}}" hint-placeholder-val="{{false}}">
+                <div role="listbox" aria-label="Choose product" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; padding: 8px; border: 1px solid #cfd3d8; border-radius: 10px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.08)">
+                  <sc-for list="{{l.opts}}" as="o" hint-placeholder-count="5">
+                    <button role="option" aria-selected="{{o.selTxt}}" onClick="{{o.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 48px; padding: 6px 10px; border-radius: 8px; border: 1px solid {{o.bd}}; background: {{o.bg}}; font: 500 14px Inter, sans-serif; color: #17191c; cursor: pointer; text-align: left">{{o.name}}<span style="font-size: 12px; color: #5b6168">{{o.meta}}</span></button>
+                  </sc-for>
+                  <sc-if value="{{l.noOpts}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: #5b6168; padding: 8px">No active products. Add one under Products &amp; stock.</div></sc-if>
+                </div>
+              </sc-if>
+              <div style="font-size: 12px; color: #5b6168">{{l.costTxt}}<sc-if value="{{l.warn}}" hint-placeholder-val="{{false}}"><span style="color: #b91c1c; font-weight: 600"> · priced below cost</span></sc-if></div>
+            </div>
+          </sc-for>
+        </div></div>
+        <button class="btn" onClick="{{addLine}}" style="margin-top: 12px">+ Add item</button>
+      </div>
+
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">3. Discount &amp; payment</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+          <label class="lab">Discount ({{niSym}})<input class="in" type="number" min="0" step="{{niStep}}" placeholder="0" value="{{ni.disc}}" onChange="{{setNi.disc}}"></label>
+          <label class="lab">Paid now in dollars ($)<input class="in" type="number" min="0" step="0.01" placeholder="0.00" value="{{ni.paidUsd}}" onChange="{{setNi.paidUsd}}"></label>
+          <label class="lab">Paid now in riel (៛)<input class="in" type="number" min="0" step="100" placeholder="0" value="{{ni.paidKhr}}" onChange="{{setNi.paidKhr}}"></label>
+          <label class="lab">Method<select class="in" value="{{ni.method}}" onChange="{{setNi.method}}"><option>Cash</option><option>Bank transfer</option><option>Cheque</option><option>Mobile payment</option></select></label>
+        </div>
+        <label class="lab" style="margin-top: 12px">Note on invoice<input class="in" placeholder="e.g. Unload at gate 2, call site manager on arrival" value="{{ni.note}}" onChange="{{setNi.note}}"></label>
+      </div>
+    </section>
+
+    <aside class="card" aria-label="Invoice summary" style="flex: 1 1 320px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+        <h2 style="font-size: 17px">Invoice {{niId}}</h2>
+        <span style="background: #eef0f2; color: #334155; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">Draft</span>
+      </div>
+      <sc-for list="{{niSum}}" as="s" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #3f444a">{{s.label}}</span><span class="n" style="font-weight: 500">{{s.value}}</span></div>
+      </sc-for>
+      <div style="border-top: 1px solid #e3e5e8; padding-top: 12px; display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-weight: 600">Total</span><span class="n" style="font: 700 28px Archivo, sans-serif">{{niTotal}}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168; margin-top: -6px"><span>at $1 = ៛{{rateNum}}</span><span class="n">{{niAlt}}</span></div>
+      <sc-for list="{{niPay}}" as="s" hint-placeholder-count="2">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #3f444a">{{s.label}}</span><span class="n" style="font-weight: 600">{{s.value}}</span></div>
+      </sc-for>
+      <div style="background: #f6f7f8; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <div style="font-weight: 600; color: #5b6168">Internal · before trip costs</div>
+        <div style="display: flex; justify-content: space-between"><span>Cost of materials</span><span class="n">{{niCost}}</span></div>
+        <div style="display: flex; justify-content: space-between; font-weight: 700; color: {{niGpColor}}"><span>Gross profit · {{niMargin}}</span><span class="n">{{niGp}}</span></div>
+      </div>
+      <sc-if value="{{cr.has}}" hint-placeholder-val="{{false}}"><div role="{{cr.role}}" style="border-radius: 10px; padding: 10px 12px; font-size: 13px; background: {{cr.bg}}; color: {{cr.fg}}; border: 1px solid {{cr.bd}}"><b>{{cr.title}}</b><br>{{cr.body}}</div></sc-if>
+      <sc-if value="{{hasNiErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-size: 13px; font-weight: 600">{{niErr}}</div></sc-if>
+      <button class="btn pri" onClick="{{saveNi}}">Save invoice</button>
+      <button class="btn" onClick="{{saveNiPlan}}">Save &amp; plan delivery</button>
+      <button class="btn" onClick="{{goInv}}" style="border-color: transparent; color: #5b6168">Cancel</button>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- DELIVERIES -->
+  <sc-if value="{{isDlv}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px">
+      <sc-for list="{{dlvRows}}" as="d" hint-placeholder-count="3">
+        <button onClick="{{d.open}}" style="text-align: left; cursor: pointer; border-radius: 12px; padding: 14px 16px; font: inherit; color: #17191c; background: #fff; border: 2px solid {{d.ring}}; display: flex; flex-direction: column; gap: 6px">
+          <span style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font: 700 16px Archivo, sans-serif">{{d.id}}</span><span style="background: {{d.sBg}}; color: {{d.sFg}}; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap">{{d.status}}</span></span>
+          <span style="font-size: 14px; font-weight: 600">→ {{d.dest}}</span>
+          <span style="font-size: 13px; color: #5b6168">{{d.date}} · {{d.driver}} · {{d.nStops}}</span>
+          <span style="font-size: 13px">Profit <b style="color: {{d.pColor}}">{{d.profit}}</b></span>
+        </button>
+      </sc-for>
+    </div>
+
+    <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start">
+        <div>
+          <h2 style="font-size: 22px">{{dd.id}} · {{dd.date}}</h2>
+          <div style="font-size: 13px; color: #5b6168; margin-top: 4px">Truck {{dd.truck}} · Driver {{dd.driver}} · {{dd.nOrders}} orders, {{dd.nDrops}} drop-offs</div>
+          <div style="font-size: 15px; font-weight: 600; margin-top: 6px">→ {{dd.dest}}</div>
+        </div>
+        <span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+          <span style="background: {{dd.sBg}}; color: {{dd.sFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">{{dd.status}}</span>
+          <sc-if value="{{dd.canStart}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{dd.start}}">Start trip</button></sc-if>
+          <sc-if value="{{dd.canDeliver}}" hint-placeholder-val="{{false}}"><button class="btn pri" onClick="{{dd.deliver}}">Mark as delivered · take stock out</button></sc-if>
+        </span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+        <sc-for list="{{dd.stats}}" as="s" hint-placeholder-count="4">
+          <div style="background: #f6f7f8; border-radius: 10px; padding: 12px 14px">
+            <div style="font-size: 12px; color: #5b6168; font-weight: 600">{{s.label}}</div>
+            <div style="font: 700 22px Archivo, sans-serif; color: {{s.color}}; font-variant-numeric: tabular-nums">{{s.value}}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="border: 1px solid #e3e5e8; border-radius: 10px; padding: 14px 16px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px"><h3 style="font-size: 15px">Route</h3><span style="font-size: 13px; font-weight: 600; color: {{dd.doneColor}}">{{dd.stopsDone}}</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: #f6f7f8"><span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #16181b; color: #fff; display: grid; place-items: center; font: 700 12px Archivo, sans-serif">W</span><span style="font-size: 13px"><b>Kiri warehouse</b><br><span style="color: #5b6168">Start</span></span></div>
+          <sc-for list="{{dd.stops}}" as="st" hint-placeholder-count="3">
+            <div style="display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; border: 1px solid {{st.bd}}; background: {{st.bg}}">
+              <span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: {{st.dotBg}}; color: #fff; display: grid; place-items: center; font: 700 12px Archivo, sans-serif">{{st.n}}</span>
+              <span style="font-size: 13px"><b>{{st.cust}}</b><br><span style="color: #5b6168">{{st.site}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start">
+        <div style="border: 1px solid #e3e5e8; border-radius: 10px; overflow: hidden">
+          <h3 style="font-size: 15px; padding: 14px 16px 10px">Orders on this truck</h3>
+          <div class="sx"><div style="min-width: 520px">
+            <div class="hd" style="grid-template-columns: 76px minmax(110px, 1fr) 72px 84px 76px 80px"><span>Invoice</span><span>Customer</span><span class="n">Load</span><span class="n">Revenue</span><span class="n">Trip share</span><span class="n">Profit</span></div>
+            <sc-for list="{{dd.orders}}" as="o" hint-placeholder-count="3">
+              <div class="rw" style="grid-template-columns: 76px minmax(110px, 1fr) 72px 84px 76px 80px"><span style="font-weight: 600">{{o.id}}</span><span>{{o.cust}}</span><span class="n" style="color: #5b6168">{{o.kg}}</span><span class="n">{{o.rev}}</span><span class="n">{{o.alloc}}</span><span class="n" style="font-weight: 600; color: {{o.pColor}}">{{o.profit}}</span></div>
+            </sc-for>
+          </div></div>
+          <div style="padding: 10px 16px 14px; font-size: 12px; color: {{dd.allocColor}}">{{dd.allocTxt}}</div>
+        </div>
+
+        <div style="border: 1px solid #e3e5e8; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="font-size: 15px">Trip expenses</h3>
+          <sc-for list="{{dd.exps}}" as="e" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #eef0f2">
+              <span style="background: {{e.bg}}; color: {{e.fg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; min-width: 70px; text-align: center">{{e.cat}}</span>
+              <span style="flex: 1; font-size: 13px; color: #3f444a">{{e.note}}</span>
+              <span class="n" style="font-weight: 600">{{e.amt}}</span>
+              <button aria-label="Remove expense" onClick="{{e.remove}}" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: #5b6168; cursor: pointer; font-size: 18px">×</button>
+            </div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; font-weight: 700"><span>Total trip cost</span><span class="n">{{dd.exp}}</span></div>
+          <div style="display: grid; grid-template-columns: 110px 84px 100px minmax(0, 1fr); gap: 8px; align-items: end; padding-top: 6px">
+            <label class="lab">Type<select class="in" value="{{ne.cat}}" onChange="{{setNe.cat}}"><option>Fuel</option><option>Loading</option><option>Unloading</option><option>Other</option></select></label>
+            <label class="lab">Currency<select class="in" value="{{ne.cur}}" onChange="{{setNe.cur}}"><option value="USD">$</option><option value="KHR">៛</option></select></label>
+            <label class="lab">Amount<input class="in" type="number" min="0" step="0.01" placeholder="0" value="{{ne.amt}}" onChange="{{setNe.amt}}"></label>
+            <label class="lab">Note<input class="in" placeholder="e.g. Toll, crane hire" value="{{ne.note}}" onChange="{{setNe.note}}"></label>
+          </div>
+          <button class="btn" onClick="{{addExp}}" style="align-self: flex-start">+ Add expense</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  </sc-if>
+
+  <!-- NEW DELIVERY -->
+  <sc-if value="{{isNew}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 999 1 480px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 22px">
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">1. Trip details</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
+          <label class="lab">Date<input class="in" value="{{nd.date}}" onChange="{{setNd.date}}"></label>
+          <label class="lab">Truck<select class="in" value="{{nd.truck}}" onChange="{{setNd.truck}}"><option>2B-4417 (10-wheel)</option><option>3A-1190 (crane truck)</option><option>2C-0582 (pickup)</option></select></label>
+          <label class="lab">Driver<select class="in" value="{{nd.driver}}" onChange="{{setNd.driver}}"><option>Vuthy</option><option>Rith</option><option>Sophal</option></select></label>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size: 17px">2. Orders to load</h2>
+        <div style="font-size: 13px; color: #5b6168; margin: 4px 0 10px">Invoiced orders not yet on a truck. One delivery can carry many orders.</div>
+        <sc-if value="{{noAvail}}" hint-placeholder-val="{{false}}"><div style="padding: 16px; background: #f6f7f8; border-radius: 10px; color: #5b6168">Every invoiced order is already on a delivery.</div></sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{avail}}" as="o" hint-placeholder-count="2">
+            <label style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; cursor: pointer; border: 2px solid {{o.ring}}">
+              <input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 20px; height: 20px; accent-color: #c2410c">
+              <span style="flex: 1"><span style="font-weight: 600">{{o.id}} · {{o.cust}}</span><br><span style="font-size: 13px; color: #5b6168">{{o.items}}</span></span>
+              <span class="n" style="font-weight: 600">{{o.rev}}</span>
+            </label>
+          </sc-for>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">3. Destination &amp; stops</h2>
+        <label class="lab">Destination province / city<select class="in" value="{{nd.prov}}" onChange="{{setNd.prov}}"><option value="">Auto: {{ndDestAuto}} (last stop)</option><option>Phnom Penh</option><option>Banteay Meanchey</option><option>Battambang</option><option>Kampong Cham</option><option>Kampong Chhnang</option><option>Kampong Speu</option><option>Kampong Thom</option><option>Kampot</option><option>Kandal</option><option>Kep</option><option>Koh Kong</option><option>Kratié</option><option>Mondulkiri</option><option>Oddar Meanchey</option><option>Pailin</option><option>Preah Sihanouk</option><option>Preah Vihear</option><option>Prey Veng</option><option>Pursat</option><option>Ratanakiri</option><option>Siem Reap</option><option>Stung Treng</option><option>Svay Rieng</option><option>Takéo</option><option>Tboung Khmum</option></select></label>
+        <div style="font-size: 13px; color: #5b6168; margin-top: 6px">Leave on Auto to use the last stop’s province. Exact map location will come in a later version.</div>
+        <sc-if value="{{ndHasStops}}" hint-placeholder-val="{{false}}">
+          <ol style="margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{ndStops}}" as="st" hint-placeholder-count="2">
+              <li style="display: flex; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid #e3e5e8; border-radius: 10px">
+                <span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #c2410c; color: #fff; display: grid; place-items: center; font: 700 12px Archivo, sans-serif">{{st.n}}</span>
+                <span style="flex: 1; font-size: 14px"><b>{{st.cust}}</b> <span style="color: #5b6168">· {{st.site}}</span></span>
+                <button aria-label="Move stop up" onClick="{{st.up}}" disabled="{{st.noUp}}" class="btn" style="min-height: 36px; padding: 0 10px; opacity: {{st.upOp}}">↑</button>
+                <button aria-label="Move stop down" onClick="{{st.down}}" disabled="{{st.noDown}}" class="btn" style="min-height: 36px; padding: 0 10px; opacity: {{st.downOp}}">↓</button>
+              </li>
+            </sc-for>
+          </ol>
+        </sc-if>
+      </div>
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">4. Trip expenses</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
+          <label class="lab">Paid in<select class="in" value="{{nd.cur}}" onChange="{{setNd.cur}}"><option value="USD">US dollar ($)</option><option value="KHR">Khmer riel (៛)</option></select></label>
+          <label class="lab">Fuel<input class="in" type="number" min="0" step="{{ndStep}}" placeholder="0" value="{{nd.fuel}}" onChange="{{setNd.fuel}}"></label>
+          <label class="lab">Loading<input class="in" type="number" min="0" step="{{ndStep}}" placeholder="0" value="{{nd.loading}}" onChange="{{setNd.loading}}"></label>
+          <label class="lab">Unloading<input class="in" type="number" min="0" step="{{ndStep}}" placeholder="0" value="{{nd.unloading}}" onChange="{{setNd.unloading}}"></label>
+          <label class="lab">Other<input class="in" type="number" min="0" step="{{ndStep}}" placeholder="0" value="{{nd.other}}" onChange="{{setNd.other}}"></label>
+        </div>
+        <label class="lab" style="margin-top: 12px">Note for “Other”<input class="in" placeholder="e.g. Bridge toll, crane hire, police checkpoint" value="{{nd.otherNote}}" onChange="{{setNd.otherNote}}"></label>
+      </div>
+    </section>
+
+    <aside class="card" aria-label="Delivery summary" style="flex: 1 1 300px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="font-size: 17px">Delivery estimate</h2>
+      <sc-for list="{{ndSum}}" as="s" hint-placeholder-count="4">
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px"><span style="color: #3f444a">{{s.label}}</span><span class="n" style="font-weight: 600">{{s.value}}</span></div>
+      </sc-for>
+      <div style="border-top: 1px solid #e3e5e8; padding-top: 12px; display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-weight: 600">Estimated profit</span>
+        <span class="n" style="font: 700 26px Archivo, sans-serif; color: {{ndProfitColor}}">{{ndProfit}}</span>
+      </div>
+      <div style="font-size: 13px; color: #5b6168; text-align: right">{{ndMargin}} margin after trip costs</div>
+      <sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-size: 13px; font-weight: 600">{{err}}</div></sc-if>
+      <button class="btn pri" onClick="{{saveDlv}}">Save delivery</button>
+      <button class="btn" onClick="{{goDlv}}">Cancel</button>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- EXPENSES -->
+  <sc-if value="{{isExp}}" hint-placeholder-val="{{false}}">
+  <section class="card">
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid #e3e5e8">
+      <sc-for list="{{expPills}}" as="p" hint-placeholder-count="6">
+        <button onClick="{{p.go}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+      </sc-for>
+    </div>
+    <div class="sx"><div style="min-width: 640px">
+      <div class="hd" style="grid-template-columns: 64px 100px minmax(200px, 1fr) 90px 100px"><span>Date</span><span>Type</span><span>Description</span><span>Delivery</span><span class="n">Amount</span></div>
+      <sc-for list="{{expRows}}" as="e" hint-placeholder-count="8">
+        <div class="rw" style="grid-template-columns: 64px 100px minmax(200px, 1fr) 90px 100px"><span>{{e.date}}</span><span><span style="background: {{e.bg}}; color: {{e.fg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">{{e.cat}}</span></span><span>{{e.desc}}</span><span style="color: #5b6168">{{e.ref}}</span><span class="n" style="font-weight: 500">{{e.amt}}</span></div>
+      </sc-for>
+      <div style="display: flex; justify-content: space-between; padding: 14px 16px; font-weight: 700"><span>{{expCount}} expenses</span><span class="n">{{expFiltTotal}}</span></div>
+    </div></div>
+  </section>
+  </sc-if>
+
+  <!-- REPORTS -->
+  <sc-if value="{{isRep}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 1 1 340px; min-width: 0; padding: 22px">
+      <h2 style="font-size: 17px">Profit &amp; loss</h2>
+      <div style="font-size: 13px; color: #5b6168; margin: 4px 0 14px">Dec 1–7, 2026</div>
+      <sc-for list="{{pl}}" as="l" hint-placeholder-count="10">
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; padding-left: {{l.indent}}; border-top: {{l.rule}}; font-weight: {{l.weight}}; color: {{l.color}}; font-size: {{l.size}}"><span>{{l.label}}</span><span class="n">{{l.value}}</span></div>
+      </sc-for>
+    </section>
+    <div style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <section class="card">
+        <h2 style="font-size: 17px; padding: 16px 16px 10px">Profit by product</h2>
+        <div class="sx"><div style="min-width: 560px">
+          <div class="hd" style="grid-template-columns: minmax(160px, 1.4fr) 80px 96px 96px 70px"><span>Product</span><span class="n">Sold</span><span class="n">Revenue</span><span class="n">Gross profit</span><span class="n">Margin</span></div>
+          <sc-for list="{{byProd}}" as="r" hint-placeholder-count="5">
+            <div class="rw" style="grid-template-columns: minmax(160px, 1.4fr) 80px 96px 96px 70px"><span>{{r.name}}</span><span class="n">{{r.qty}}</span><span class="n">{{r.rev}}</span><span class="n" style="font-weight: 600">{{r.gp}}</span><span class="n">{{r.m}}</span></div>
+          </sc-for>
+        </div></div>
+      </section>
+      <section class="card">
+        <h2 style="font-size: 17px; padding: 16px 16px 10px">Profit by customer</h2>
+        <div class="sx"><div style="min-width: 560px">
+          <div class="hd" style="grid-template-columns: minmax(160px, 1.4fr) 60px 96px 96px 96px"><span>Customer</span><span class="n">Invoices</span><span class="n">Revenue</span><span class="n">Net profit</span><span class="n">Owes</span></div>
+          <sc-for list="{{byCust}}" as="r" hint-placeholder-count="4">
+            <div class="rw" style="grid-template-columns: minmax(160px, 1.4fr) 60px 96px 96px 96px"><span>{{r.name}}</span><span class="n">{{r.n}}</span><span class="n">{{r.rev}}</span><span class="n" style="font-weight: 600; color: {{r.pColor}}">{{r.profit}}</span><span class="n">{{r.due}}</span></div>
+          </sc-for>
+        </div></div>
+        <div style="padding: 10px 16px 14px; font-size: 12px; color: #5b6168">Net profit = revenue − materials − share of trip expenses. Overhead is not split by customer.</div>
+      </section>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- PURCHASES -->
+  <sc-if value="{{isPo}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+      <sc-for list="{{poKpis}}" as="k" hint-placeholder-count="4">
+        <div class="card" style="padding: 14px 18px">
+          <div style="font-size: 13px; color: #5b6168; font-weight: 500">{{k.label}}</div>
+          <div class="n" style="font: 700 24px Archivo, sans-serif; color: {{k.color}}; text-align: left">{{k.value}}</div>
+          <div style="font-size: 12px; color: #5b6168">{{k.sub}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section class="card" style="flex: 999 1 520px; min-width: 0">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid #e3e5e8">
+          <sc-for list="{{poPills}}" as="p" hint-placeholder-count="4">
+            <button onClick="{{p.go}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+          </sc-for>
+        </div>
+        <div class="sx"><div style="min-width: 680px">
+          <div class="hd" style="grid-template-columns: 76px 56px minmax(170px, 1.4fr) 100px 96px 96px 84px"><span>Order</span><span>Date</span><span>Supplier</span><span>Items</span><span class="n">Total</span><span class="n">We owe</span><span>Status</span></div>
+          <sc-for list="{{poRows}}" as="r" hint-placeholder-count="4">
+            <button class="rw" onClick="{{r.open}}" style="grid-template-columns: 76px 56px minmax(170px, 1.4fr) 100px 96px 96px 84px; background: {{r.bg}}">
+              <span style="font-weight: 600">{{r.id}}</span><span>{{r.date}}</span><span>{{r.sup}}</span><span style="color: #5b6168">{{r.items}}</span><span class="n">{{r.total}}</span><span class="n" style="color: {{r.balColor}}">{{r.bal}}</span><span><span style="background: {{r.sBg}}; color: {{r.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">{{r.status}}</span></span>
+            </button>
+          </sc-for>
+        </div></div>
+      </section>
+
+      <section class="card" aria-label="Purchase order detail" style="flex: 1 1 380px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+          <div>
+            <div style="font: 800 13px Archivo, sans-serif; color: #5b6168">PURCHASE ORDER</div>
+            <h2 style="font-size: 24px">{{pv.id}}</h2>
+            <div style="font-size: 13px; color: #5b6168">{{pv.sup}} · ordered {{pv.date}} · {{pv.when}}</div>
+          </div>
+          <span style="background: {{pv.sBg}}; color: {{pv.sFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">{{pv.status}}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{pv.steps}}" as="t" hint-placeholder-count="3">
+            <div><div style="height: 6px; border-radius: 3px; background: {{t.c}}"></div><div style="font-size: 12px; margin-top: 4px; color: {{t.ink}}; font-weight: 600">{{t.label}}</div></div>
+          </sc-for>
+        </div>
+        <div class="sx" style="border-top: 1px solid #e3e5e8"><div style="min-width: 340px">
+          <div class="hd" style="grid-template-columns: minmax(120px, 1fr) 70px 80px 84px; padding-inline: 0"><span>Material</span><span class="n">Qty</span><span class="n">Buy price</span><span class="n">Landed/unit $</span></div>
+          <sc-for list="{{pv.lines}}" as="l" hint-placeholder-count="2">
+            <div class="rw" style="grid-template-columns: minmax(120px, 1fr) 70px 80px 84px; padding-inline: 0"><span style="font-weight: 500">{{l.name}}</span><span class="n">{{l.qty}}</span><span class="n">{{l.pr}}</span><span class="n" style="font-weight: 600">{{l.lu}}</span></div>
+          </sc-for>
+        </div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+          <div style="display: flex; justify-content: space-between"><span>Materials</span><span class="n">{{pv.sub}}</span></div>
+          <sc-for list="{{pv.landed}}" as="x" hint-placeholder-count="2">
+            <div style="display: flex; justify-content: space-between; color: #3f444a"><span>{{x.label}}</span><span class="n">{{x.amt}}</span></div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; font-weight: 700; border-top: 1px solid #e3e5e8; padding-top: 8px"><span>Total cost</span><span class="n">{{pv.total}}</span></div>
+          <div style="display: flex; justify-content: space-between; color: #5b6168"><span>Paid to supplier ({{pv.terms}})</span><span class="n">{{pv.paid}}</span></div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font: 700 16px Archivo, sans-serif">We still owe</span><span class="n" style="font: 700 20px Archivo, sans-serif; color: {{pv.balColor}}">{{pv.bal}}</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168"><span>{{pv.rateTxt}}</span><span class="n">{{pv.alt}}</span></div>
+        </div>
+        <div style="font-size: 12px; color: #5b6168">Transport and unloading are added to the cost of the materials (landed cost), split by value. That is the cost your sales margins use.</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <sc-if value="{{pv.canSend}}" hint-placeholder-val="{{false}}"><button class="btn pri" onClick="{{pv.send}}">Send to supplier</button></sc-if>
+          <sc-if value="{{pv.canReceive}}" hint-placeholder-val="{{true}}"><button class="btn pri" onClick="{{pv.receive}}">Receive goods into stock</button></sc-if>
+          <sc-if value="{{pv.canPay}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{pv.pay}}">Pay supplier {{pv.bal}}</button></sc-if>
+        </div>
+        <sc-if value="{{pv.isReceived}}" hint-placeholder-val="{{false}}"><div style="background: #f0fdf4; color: #166534; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 500">Received into stock {{pv.recv}}. Average costs updated on Products &amp; stock.</div></sc-if>
+      </section>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- NEW PURCHASE -->
+  <sc-if value="{{isNpo}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 999 1 520px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 24px">
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">1. Supplier</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+          <label class="lab" style="grid-column: span 2">Supplier
+            <select class="in" value="{{np.sup}}" onChange="{{setNp.sup}}"><option>Siam Cement Distributor</option><option>Mekong Sand &amp; Gravel</option><option>Asia Steel Trading</option><option>Kampot Brick Factory</option></select>
+          </label>
+          <label class="lab">Expected delivery<input class="in" value="{{np.exp}}" onChange="{{setNp.exp}}"></label>
+          <label class="lab">Supplier bills in<select class="in" value="{{np.cur}}" onChange="{{setNpCur}}"><option value="USD">USD · US dollar ($)</option><option value="KHR">KHR · Khmer riel (៛)</option></select></label>
+          <label class="lab">Payment terms<select class="in" value="{{np.terms}}" onChange="{{setNp.terms}}"><option>Pay on delivery</option><option>Pay in advance</option><option>Credit 15 days</option><option>Credit 30 days</option></select></label>
+        </div>
+      </div>
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px">
+          <h2 style="font-size: 17px">2. Materials to buy</h2>
+          <sc-if value="{{hasLow}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{addLow}}" style="min-height: 36px; font-size: 13px; color: #9a3412; border-color: #fed7aa; background: #fff7ed">+ Add {{lowCount}} low-stock items</button></sc-if>
+        </div>
+        <div class="sx"><div style="min-width: 640px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: grid; grid-template-columns: minmax(200px, 1fr) 96px 110px 110px 44px; gap: 10px; font-size: 12px; font-weight: 600; color: #5b6168"><span>Material</span><span>Quantity</span><span>Buy price ({{npSym}})</span><span class="n">Line total</span><span></span></div>
+          <sc-for list="{{npLines}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #eef0f2">
+              <div style="display: grid; grid-template-columns: minmax(200px, 1fr) 96px 110px 110px 44px; gap: 10px; align-items: center">
+                <div style="display: flex; flex-direction: column; min-width: 0">
+                  <button class="in" onClick="{{l.togglePick}}" aria-haspopup="listbox" aria-expanded="{{l.pickTxt}}" style="text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-color: {{l.pickBd}}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.pName}}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+                </div>
+                <input class="in" aria-label="Quantity" type="number" min="0" placeholder="0" value="{{l.q}}" onChange="{{l.setQ}}">
+                <input class="in" aria-label="Buy price" type="number" min="0" step="{{npStep}}" value="{{l.pr}}" onChange="{{l.setP}}">
+                <span class="n" style="font-weight: 600">{{l.total}}</span>
+                <sc-if value="{{l.canRemove}}" hint-placeholder-val="{{true}}"><button aria-label="Remove line" onClick="{{l.remove}}" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #5b6168; cursor: pointer; font-size: 20px">×</button></sc-if>
+              </div>
+<sc-if value="{{l.picking}}" hint-placeholder-val="{{false}}">
+                <div role="listbox" aria-label="Choose product" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; padding: 8px; border: 1px solid #cfd3d8; border-radius: 10px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.08)">
+                  <sc-for list="{{l.opts}}" as="o" hint-placeholder-count="5">
+                    <button role="option" aria-selected="{{o.selTxt}}" onClick="{{o.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 48px; padding: 6px 10px; border-radius: 8px; border: 1px solid {{o.bd}}; background: {{o.bg}}; font: 500 14px Inter, sans-serif; color: #17191c; cursor: pointer; text-align: left">{{o.name}}<span style="font-size: 12px; color: #5b6168">{{o.meta}}</span></button>
+                  </sc-for>
+                  <sc-if value="{{l.noOpts}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: #5b6168; padding: 8px">No active products. Add one under Products &amp; stock.</div></sc-if>
+                </div>
+              </sc-if>
+              <div style="font-size: 12px; color: {{l.hintColor}}">{{l.hint}}</div>
+            </div>
+          </sc-for>
+        </div></div>
+        <button class="btn" onClick="{{npAdd}}" style="margin-top: 12px">+ Add material</button>
+      </div>
+      <div>
+        <h2 style="font-size: 17px; margin-bottom: 12px">3. Landed costs &amp; payment</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px">
+          <label class="lab">Transport to warehouse<input class="in" type="number" min="0" step="{{npStep}}" placeholder="0" value="{{np.transport}}" onChange="{{setNp.transport}}"></label>
+          <label class="lab">Unloading<input class="in" type="number" min="0" step="{{npStep}}" placeholder="0" value="{{np.unloading}}" onChange="{{setNp.unloading}}"></label>
+          <label class="lab">Other (fees, tax)<input class="in" type="number" min="0" step="{{npStep}}" placeholder="0" value="{{np.other}}" onChange="{{setNp.other}}"></label>
+          <label class="lab">Paid now<input class="in" type="number" min="0" step="{{npStep}}" placeholder="0" value="{{np.paid}}" onChange="{{setNp.paid}}"></label>
+        </div>
+        <div style="font-size: 12px; color: #5b6168; margin-top: 8px">Landed costs are spread over the materials by value, so each unit's true cost includes getting it to your warehouse.</div>
+      </div>
+    </section>
+
+    <aside class="card" aria-label="Purchase summary" style="flex: 1 1 320px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="font-size: 17px">Order {{npId}}</h2><span style="background: #eef0f2; color: #334155; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px">Draft</span></div>
+      <sc-for list="{{npSum}}" as="x" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #3f444a">{{x.label}}</span><span class="n" style="font-weight: 500">{{x.value}}</span></div>
+      </sc-for>
+      <div style="border-top: 1px solid #e3e5e8; padding-top: 12px; display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600">Total cost</span><span class="n" style="font: 700 28px Archivo, sans-serif">{{npTotal}}</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5b6168; margin-top: -6px"><span>at $1 = ៛{{rateNum}}</span><span class="n">{{npAlt}}</span></div>
+      <div style="display: flex; justify-content: space-between"><span style="color: #3f444a">We will owe</span><span class="n" style="font-weight: 600">{{npOwe}}</span></div>
+      <div style="background: #f6f7f8; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <div style="font-weight: 600; color: #5b6168">Landed cost vs your selling price</div>
+        <sc-for list="{{npCheck}}" as="c" hint-placeholder-count="2">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>{{c.name}}</span><span class="n" style="font-weight: 600; color: {{c.color}}">{{c.lu}} → {{c.price}} · {{c.m}}</span></div>
+        </sc-for>
+      </div>
+      <sc-if value="{{hasNpErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-size: 13px; font-weight: 600">{{npErr}}</div></sc-if>
+      <button class="btn pri" onClick="{{npSend}}">Save &amp; send to supplier</button>
+      <button class="btn" onClick="{{npDraft}}">Save as draft</button>
+      <button class="btn" onClick="{{goPo}}" style="border-color: transparent; color: #5b6168">Cancel</button>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- PRODUCTS & STOCK -->
+  <sc-if value="{{isProd}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section class="card" style="flex: 999 1 600px; min-width: 0">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e3e5e8">
+        <input class="in" type="search" aria-label="Search products" placeholder="Search name or code" value="{{pq}}" onChange="{{setPq}}" style="flex: 1 1 200px; width: auto">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{catPills}}" as="p" hint-placeholder-count="6">
+            <button onClick="{{p.go}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+          </sc-for>
+        </div>
+        <button class="btn pri" onClick="{{newProd}}">+ New product</button>
+      </div>
+      <div class="sx"><div style="min-width: 920px">
+        <div class="hd" style="grid-template-columns: minmax(200px, 1.6fr) 56px 124px 80px 80px 80px 60px 104px 150px"><span>Product</span><span>Unit</span><span class="n">Available</span><span class="n">Reorder at</span><span class="n">Avg cost</span><span class="n">Sell price</span><span class="n">Margin</span><span>Status</span><span></span></div>
+        <sc-for list="{{prodRows}}" as="p" hint-placeholder-count="5">
+          <div class="rw" style="grid-template-columns: minmax(200px, 1.6fr) 56px 124px 80px 80px 80px 60px 104px 150px; background: {{p.rowBg}}; opacity: {{p.op}}">
+            <span><span style="font-weight: 600">{{p.name}}</span><br><span style="font-size: 12px; color: #5b6168">{{p.sku}} · {{p.cat}} · {{p.wTxt}}</span></span>
+            <span>{{p.unit}}</span><span class="n"><b style="color: {{p.availColor}}">{{p.avail}}</b><br><span style="font-size: 11px; color: #5b6168">{{p.stockSub}}</span></span><span class="n" style="color: #5b6168">{{p.re}}</span><span class="n">{{p.cost}}</span><span class="n">{{p.price}}</span><span class="n" style="font-weight: 600; color: {{p.mColor}}">{{p.m}}</span>
+            <span><span style="background: {{p.sBg}}; color: {{p.sFg}}; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap">{{p.status}}</span></span>
+            <span style="display: flex; gap: 6px; justify-content: flex-end">
+              <button class="btn" onClick="{{p.edit}}" style="min-height: 36px; font-size: 13px; padding: 0 12px">Edit</button>
+              <sc-if value="{{p.low}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{p.reorder}}" style="min-height: 36px; font-size: 13px; padding: 0 12px; color: #9a3412; border-color: #fed7aa; background: #fff7ed">Reorder</button></sc-if>
+            </span>
+          </div>
+        </sc-for>
+        <sc-if value="{{noProdRows}}" hint-placeholder-val="{{false}}"><div style="padding: 24px 16px; color: #5b6168">No products match. <button onClick="{{newProd}}" style="border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #c2410c; text-decoration: underline; cursor: pointer">Add a new product</button></div></sc-if>
+      </div></div>
+      <div style="padding: 12px 16px 16px; font-size: 12px; color: #5b6168">{{prodCount}} · Available = on hand − reserved on saved invoices. Stock leaves on hand when the delivery is marked delivered. Average cost includes transport and unloading.</div>
+    </section>
+
+    <sc-if value="{{peOpen}}" hint-placeholder-val="{{false}}">
+    <aside class="card" aria-label="Product editor" style="flex: 1 1 360px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+        <h2 style="font-size: 19px">{{pe.title}}</h2>
+        <button aria-label="Close editor" onClick="{{closePe}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: #f3f4f6; font-size: 18px; cursor: pointer">×</button>
+      </div>
+      <label class="lab">Product name<input class="in" placeholder="e.g. Steel wire mesh 6 mm" value="{{pe.name}}" onChange="{{setPe.name}}"></label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <label class="lab">Code (SKU)<input class="in" placeholder="e.g. STL-MESH6" value="{{pe.sku}}" onChange="{{setPe.sku}}"></label>
+        <label class="lab">Category<select class="in" value="{{pe.cat}}" onChange="{{setPe.cat}}"><option>Cement</option><option>Aggregates</option><option>Steel</option><option>Masonry</option><option>Roofing</option><option>Other</option></select></label>
+        <label class="lab">Sold per (unit)<select class="in" value="{{pe.unit}}" onChange="{{setPe.unit}}"><option>bag</option><option>m³</option><option>ton</option><option>kg</option><option>pc</option><option>sheet</option><option>roll</option><option>lot</option></select></label>
+        <label class="lab">Default supplier<select class="in" value="{{pe.sup}}" onChange="{{setPe.sup}}"><option>Siam Cement Distributor</option><option>Mekong Sand &amp; Gravel</option><option>Asia Steel Trading</option><option>Kampot Brick Factory</option></select></label>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <label class="lab">Selling price<input class="in" type="number" min="0" step="0.01" placeholder="0.00" value="{{pe.price}}" onChange="{{setPe.price}}"></label>
+        <label class="lab">Buying price (last)<input class="in" type="number" min="0" step="0.01" placeholder="0.00" value="{{pe.cost}}" onChange="{{setPe.cost}}"></label>
+        <label class="lab" style="grid-column: span 2">Load weight per unit (kg) · used to share trip costs<input class="in" type="number" min="0" step="0.1" placeholder="e.g. 50" value="{{pe.w}}" onChange="{{setPe.w}}"></label>
+      </div>
+      <div style="background: #f6f7f8; border-radius: 10px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px"><span>{{pe.marginLabel}}</span><b style="color: {{pe.mColor}}">{{pe.marginTxt}}</b></div>
+
+      <div style="border-top: 1px solid #e3e5e8; padding-top: 14px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="font-size: 15px">Stock</h3>
+        <sc-if value="{{pe.isNew}}" hint-placeholder-val="{{true}}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label class="lab">Opening stock<input class="in" type="number" min="0" placeholder="0" value="{{pe.open}}" onChange="{{setPe.open}}"></label>
+            <label class="lab">Reorder when below<input class="in" type="number" min="0" placeholder="0" value="{{pe.re}}" onChange="{{setPe.re}}"></label>
+          </div>
+        </sc-if>
+        <sc-if value="{{pe.isEdit}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span>On hand now</span><b>{{pe.onTxt}}</b></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label class="lab">Reorder when below<input class="in" type="number" min="0" value="{{pe.re}}" onChange="{{setPe.re}}"></label>
+            <label class="lab">Adjust stock (+/−)<input class="in" type="number" step="1" placeholder="0" value="{{pe.adj}}" onChange="{{setPe.adj}}"></label>
+          </div>
+          <sc-if value="{{pe.hasAdj}}" hint-placeholder-val="{{false}}">
+            <label class="lab">Reason<select class="in" value="{{pe.adjReason}}" onChange="{{setPe.adjReason}}"><option>Stock count correction</option><option>Damaged / broken</option><option>Customer return</option><option>Used internally</option></select></label>
+            <div style="font-size: 13px; color: #3f444a">New on hand after saving: <b>{{pe.afterTxt}}</b></div>
+          </sc-if>
+        </sc-if>
+      </div>
+
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 14px">
+        <input type="checkbox" checked="{{pe.active}}" onChange="{{togglePeActive}}" style="width: 20px; height: 20px; accent-color: #c2410c">
+        <span><b>Active</b> — shows when choosing products on invoices and purchases</span>
+      </label>
+      <sc-if value="{{hasPeErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #991b1b; font-size: 13px; font-weight: 600">{{peErr}}</div></sc-if>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button class="btn pri" onClick="{{savePe}}">{{pe.saveLabel}}</button>
+        <button class="btn" onClick="{{closePe}}">Cancel</button>
+      </div>
+      <sc-if value="{{pe.isEdit}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: #5b6168">Products used on past invoices can’t be deleted. Untick Active to hide them instead.</div></sc-if>
+    </aside>
+    </sc-if>
+  </div>
+  </sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.P = {
+      cem: { name: 'Portland cement 50 kg', unit: 'bag', cost: 5.2, price: 6.8, w: 50 },
+      sand: { name: 'River sand', unit: 'm³', cost: 12, price: 18, w: 1500 },
+      grav: { name: 'Gravel 3/4"', unit: 'm³', cost: 15, price: 22, w: 1600 },
+      reb: { name: 'Rebar 12 mm × 12 m', unit: 'pc', cost: 6.8, price: 8.6, w: 10.7 },
+      brk: { name: 'Red bricks (1,000)', unit: 'lot', cost: 70, price: 95, w: 2500 }
+    };
+    const meta = { cem: ['CEM-PC50', 'Cement', 'Siam Cement Distributor'], sand: ['AGG-SAND', 'Aggregates', 'Mekong Sand & Gravel'], grav: ['AGG-GRV34', 'Aggregates', 'Mekong Sand & Gravel'], reb: ['STL-RB12', 'Steel', 'Asia Steel Trading'], brk: ['MAS-BRK1K', 'Masonry', 'Kampot Brick Factory'] };
+    const products = {}; Object.keys(this.P).forEach((k) => { products[k] = { ...this.P[k], sku: meta[k][0], cat: meta[k][1], sup: meta[k][2], active: true }; });
+    this.state = {
+      customers: [
+        { name: 'Sok Construction Co.', phone: '012 880 431', site: 'Toul Kork, Block C', prov: 'Phnom Penh', limit: 3000 },
+        { name: 'Green Villa Project', phone: '017 552 090', site: 'Chroy Changvar villas', prov: 'Phnom Penh', limit: 1500 },
+        { name: 'Dara Home Build', phone: '096 314 772', site: 'Sen Sok, St. 1986', prov: 'Phnom Penh', limit: 1000 },
+        { name: 'Riverside Apartments', phone: '023 991 200', site: 'Sisowath Quay tower', prov: 'Phnom Penh', limit: 10000 },
+        { name: 'Mekong Bridge Contractors', phone: '011 404 558', site: 'National Road 6 site', prov: 'Phnom Penh' },
+        { name: 'Phnom Penh Roofing', phone: '015 233 870', site: 'Chbar Ampov workshop', prov: 'Phnom Penh' },
+        { name: 'Chan Family House', phone: '088 761 002', site: 'Takhmao, Village 3', prov: 'Kandal' },
+        { name: 'Lucky Mart Warehouse', phone: '070 118 345', site: 'Por Sen Chey depot', prov: 'Phnom Penh' }
+      ], custQ: '', custOpen: false,
+      products, pe: null, peErr: '', pq: '', pcat: 'All', pickLine: null,
+      view: 'dash', invSel: 'INV-1042', invF: 'All', dlvSel: 'DLV-208', expF: 'All', err: '', niErr: '',
+      rate: 4100, rateDate: 'Dec 7', rateDraft: null, limitDraft: null,
+      ni: { cur: 'USD', paidUsd: '', paidKhr: '', cust: 'Sok Construction Co.', newCust: '', phone: '', site: '', date: 'Dec 7', terms: 'Due in 15 days', lines: [{ k: 'cem', q: '120', pr: '6.80' }, { k: 'sand', q: '6', pr: '18.00' }], disc: '', fee: '', paid: '', method: 'Cash', note: '' },
+      ne: { cat: 'Fuel', cur: 'KHR', amt: '', note: '' },
+      nd: { cur: 'USD', date: 'Dec 8', truck: '2B-4417 (10-wheel)', driver: 'Vuthy', prov: '', dest: '', stopOrder: [], sel: {}, fuel: '', loading: '', unloading: '', other: '', otherNote: '' },
+      orders: [
+        { id: 'INV-1041', cust: 'Sok Construction Co.', date: 'Dec 2', paid: 1360, items: [['cem', 200]], dlv: 'DLV-208' },
+        { id: 'INV-1042', cust: 'Green Villa Project', date: 'Dec 3', paid: 200, pays: { usd: 100, khr: 410000 }, items: [['sand', 10], ['grav', 8]], dlv: 'DLV-208' },
+        { id: 'INV-1043', cust: 'Dara Home Build', date: 'Dec 3', cur: 'KHR', rate: 4100, paid: 0, items: [['brk', 5, 389500]], dlv: 'DLV-208' },
+        { id: 'INV-1044', cust: 'Riverside Apartments', date: 'Dec 4', paid: 2580, items: [['reb', 300]], dlv: 'DLV-209' },
+        { id: 'INV-1045', cust: 'Sok Construction Co.', date: 'Dec 5', paid: 0, items: [['cem', 100], ['sand', 4]], dlv: 'DLV-210' },
+        { id: 'INV-1046', cust: 'Dara Home Build', date: 'Dec 6', paid: 0, items: [['sand', 6], ['cem', 40]], dlv: null },
+        { id: 'INV-1047', cust: 'Green Villa Project', date: 'Dec 7', paid: 0, items: [['cem', 150], ['grav', 5]], dlv: null }
+      ],
+      deliveries: [
+        { id: 'DLV-208', dest: 'Phnom Penh', stops: ['Sok Construction Co.', 'Green Villa Project', 'Dara Home Build'], done: ['Sok Construction Co.', 'Green Villa Project', 'Dara Home Build'], date: 'Dec 5', truck: '2B-4417 (10-wheel)', driver: 'Vuthy', status: 'Delivered', orders: ['INV-1041', 'INV-1042', 'INV-1043'],
+          exp: [{ cat: 'Fuel', amt: 85, cur: 'KHR', orig: 348500, note: 'Diesel, 62 L' }, { cat: 'Loading', amt: 40, note: 'Warehouse crew of 4' }, { cat: 'Unloading', amt: 45, note: '3 site drop-offs' }, { cat: 'Other', amt: 10, note: 'Bridge toll' }] },
+        { id: 'DLV-209', dest: 'Phnom Penh', stops: ['Riverside Apartments'], done: ['Riverside Apartments'], date: 'Dec 6', truck: '3A-1190 (crane truck)', driver: 'Rith', status: 'Delivered', orders: ['INV-1044'],
+          exp: [{ cat: 'Fuel', amt: 60, note: 'Diesel, 44 L' }, { cat: 'Loading', amt: 35, note: 'Forklift and crew' }, { cat: 'Unloading', amt: 30, note: 'Site crew' }, { cat: 'Other', amt: 50, note: 'Crane hire, 2 hours' }] },
+        { id: 'DLV-210', dest: 'Phnom Penh', stops: ['Sok Construction Co.'], done: [], date: 'Dec 7', truck: '2B-4417 (10-wheel)', driver: 'Vuthy', status: 'On the road', orders: ['INV-1045'],
+          exp: [{ cat: 'Fuel', amt: 30, note: 'Diesel, 22 L' }, { cat: 'Loading', amt: 15, note: 'Warehouse crew of 2' }] }
+      ],
+      poSel: 'PO-313', poF: 'All', npErr: '',
+      stock: { cem: { on: 420, avg: 5.2, re: 300 }, sand: { on: 18, avg: 12, re: 15 }, grav: { on: 6, avg: 15, re: 10 }, reb: { on: 120, avg: 6.8, re: 200 }, brk: { on: 3, avg: 70, re: 4 } },
+      pos: [
+        { id: 'PO-311', sup: 'Siam Cement Distributor', date: 'Dec 1', exp: 'Dec 2', recv: 'Dec 2', terms: 'Pay on delivery', status: 'Received', lines: [['cem', 500, 5.0]], land: { Transport: 60, Unloading: 25 }, paid: 2585 },
+        { id: 'PO-312', sup: 'Mekong Sand & Gravel', date: 'Dec 3', exp: 'Dec 4', recv: 'Dec 4', terms: 'Credit 30 days', status: 'Received', cur: 'KHR', rate: 4100, lines: [['sand', 30, 47150], ['grav', 20, 59450]], land: { Transport: 184500 }, paid: 0 },
+        { id: 'PO-313', sup: 'Asia Steel Trading', date: 'Dec 6', exp: 'Dec 9', terms: 'Pay in advance', status: 'Ordered', lines: [['reb', 400, 6.6]], land: { Transport: 40, Unloading: 30 }, paid: 1000 },
+        { id: 'PO-314', sup: 'Kampot Brick Factory', date: 'Dec 7', exp: 'Dec 11', terms: 'Credit 15 days', status: 'Draft', lines: [['brk', 6, 68]], land: {}, paid: 0 }
+      ],
+      np: { cur: 'USD', sup: 'Kampot Brick Factory', exp: 'Dec 12', terms: 'Credit 15 days', lines: [{ k: 'grav', q: '20', pr: '14.50' }], transport: '35', unloading: '', other: '', paid: '' },
+      overhead: [
+        { date: 'Dec 1', desc: 'Warehouse rent (weekly share)', amt: 150 },
+        { date: 'Dec 1', desc: 'Staff wages (weekly)', amt: 320 },
+        { date: 'Dec 4', desc: 'Electricity and water', amt: 35 },
+        { date: 'Dec 6', desc: 'Truck maintenance – oil change', amt: 48 }
+      ]
+    };
+  }
+
+  renderVals() {
+    const s = this.state, P = s.products;
+    const fmK = (n) => (n < 0 ? '−៛' : '៛') + Math.round(Math.abs(n)).toLocaleString('en-US');
+    const fmC = (n, cur) => (cur === 'KHR' ? fmK(n) : fm(n));
+    const fkg = (kg) => (kg >= 1000 ? (kg / 1000).toFixed(kg >= 10000 ? 1 : 2).replace(/\.?0+$/, '') + ' t' : Math.round(kg).toLocaleString('en-US') + ' kg');
+    const fm = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pc = (a, b) => (b ? (a / b * 100).toFixed(1) : '0.0') + '%';
+    const pCol = (n) => (n >= 0 ? '#15803d' : '#b91c1c');
+    const pill = { Paid: ['#dcfce7', '#166534'], Partial: ['#fef3c7', '#92400e'], Unpaid: ['#fee2e2', '#991b1b'], Delivered: ['#dcfce7', '#166534'], 'On the road': ['#dbeafe', '#1e40af'], Scheduled: ['#eef0f2', '#334155'] };
+    const cc = { Fuel: ['#ffedd5', '#9a3412', '#ea580c'], Loading: ['#dbeafe', '#1e40af', '#2563eb'], Unloading: ['#e0e7ff', '#3730a3', '#6366f1'], Other: ['#eef0f2', '#334155', '#64748b'], Overhead: ['#f3e8ff', '#6b21a8', '#9333ea'] };
+    const go = (v) => () => this.setState({ view: v, err: '' });
+
+    const oc = {};
+    s.orders.forEach((o) => {
+      let revC = 0, cogs = 0;
+      const cur = o.cur || 'USD', r = o.rate || s.rate, k = cur === 'KHR' ? 1 / r : 1;
+      const lines = o.items.map(([kk, q, pr]) => { const p = P[kk]; const u = pr ?? (cur === 'KHR' ? p.price * r : p.price); revC += q * u; cogs += q * p.cost; return { name: p.name, qtyTxt: q + ' ' + p.unit + ' × ' + fmC(u, cur), amt: fmC(q * u, cur) }; });
+      const extra = [];
+      if (o.disc) { revC -= o.disc; extra.push({ label: 'Discount', amt: fmC(-o.disc, cur) }); }
+      if (cur === 'KHR') { const rr = Math.round(revC / 100) * 100 - revC; if (Math.abs(rr) > 0.001) { extra.push({ label: 'Rounding (៛100)', amt: fmC(rr, cur) }); revC += rr; } }
+      const kg = o.items.reduce((a, [kk, q]) => a + q * (P[kk].w || 0), 0), kgOk = o.items.every(([kk]) => P[kk].w > 0);
+      const rev = revC * k;
+      const bal = rev - o.paid;
+      const status = bal <= 0.001 ? 'Paid' : o.paid > 0 ? 'Partial' : 'Unpaid';
+      oc[o.id] = { ...o, cur, r, k, revC, rev, cogs, kg, kgOk, lines, extra, alloc: 0, bal, balC: bal / k, paidC: o.paid / k, status };
+    });
+    const dl = s.deliveries.map((d) => {
+      const rev = d.orders.reduce((a, id) => a + oc[id].rev, 0);
+      const cogs = d.orders.reduce((a, id) => a + oc[id].cogs, 0);
+      const exp = d.exp.reduce((a, e) => a + e.amt, 0);
+      const kg = d.orders.reduce((a, id) => a + oc[id].kg, 0), byW = kg > 0 && d.orders.every((id) => oc[id].kgOk);
+      d.orders.forEach((id) => { oc[id].alloc = byW ? exp * oc[id].kg / kg : rev ? exp * oc[id].rev / rev : 0; });
+      return { ...d, rev, cogs, kg, byW, et: exp, profit: rev - cogs - exp };
+    });
+    const siteOf = (c) => { const x = this.state.customers.find((y) => y.name === c); return (x && x.site) || 'No address saved'; };
+    const areaOf = (c) => siteOf(c).split(',')[0];
+    const provOf = (c) => { const x = this.state.customers.find((y) => y.name === c); return (x && x.prov) || 'Phnom Penh'; };
+    const autoDest = (names) => (names.length ? provOf(names[names.length - 1]) : '—');
+    const mapUrl = (c) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(siteOf(c) + ', ' + c);
+    const stopsOf = (d) => (d.stops && d.stops.length ? d.stops : [...new Set(d.orders.map((id) => oc[id].cust))]);
+    const all = Object.values(oc);
+    const rev = all.reduce((a, o) => a + o.rev, 0);
+    const cogs = all.reduce((a, o) => a + o.cogs, 0);
+    const catTot = { Fuel: 0, Loading: 0, Unloading: 0, Other: 0 };
+    dl.forEach((d) => d.exp.forEach((e) => { catTot[e.cat] += e.amt; }));
+    const dExp = dl.reduce((a, d) => a + d.et, 0);
+    const oh = s.overhead.reduce((a, o) => a + o.amt, 0);
+    const net = rev - cogs - dExp - oh;
+    const waiting = all.filter((o) => !o.dlv);
+    const due = all.filter((o) => o.bal > 0.001);
+
+    // purchasing
+    const poPill = { Draft: ['#eef0f2', '#334155'], Ordered: ['#dbeafe', '#1e40af'], 'Partially received': ['#fef3c7', '#92400e'], Received: ['#dcfce7', '#166534'], 'Closed short': ['#e5e7eb', '#374151'] };
+    const poCalc = (po) => {
+      const cur = po.cur || 'USD', r = po.rate || s.rate, k = cur === 'KHR' ? 1 / r : 1;
+      const qx = (i, q) => (po.status === 'Closed short' && po.rq ? po.rq[i] : q);
+      const subC = po.lines.reduce((a, [, q, pr], i) => a + qx(i, q) * pr, 0);
+      const landC = Object.values(po.land).reduce((a, v) => a + v, 0);
+      const totalC = subC + landC, balC = totalC - po.paid;
+      return { ...po, cur, r, k, subC, totalC, balC, sub: subC * k, land: landC * k, landObj: po.land, total: totalC * k, bal: balC * k,
+        lines2: po.lines.map(([kk, q, pr], i) => ({ k: kk, q, rq: po.rq ? po.rq[i] : (po.status === 'Received' ? q : 0), prC: pr, pr: pr * k, lu: (q ? (q * pr + (subC ? landC * q * pr / subC : 0)) / q : pr) * k })) };
+    };
+    const pcs = s.pos.map(poCalc);
+    const dStat = {}; s.deliveries.forEach((x) => { dStat[x.id] = x.status; });
+    const reserved = {}; s.orders.forEach((o) => { if (o.dlv && dStat[o.dlv] === 'Delivered') return; o.items.forEach(([kk, q]) => { reserved[kk] = (reserved[kk] || 0) + q; }); });
+    const stockArr = Object.keys(P).map((k) => ({ k, ...s.stock[k], res: reserved[k] || 0, avail: s.stock[k].on - (reserved[k] || 0) }));
+    const availOf = (k) => s.stock[k].on - (reserved[k] || 0);
+    const lowKeys = stockArr.filter((x) => x.avail < x.re && P[x.k].active !== false).map((x) => x.k);
+    const lowN = lowKeys.length;
+    const toRecvN = pcs.filter((x) => x.status === 'Ordered').length;
+    const owedSupN = pcs.filter((x) => x.status !== 'Draft').reduce((a, x) => a + Math.max(0, x.bal), 0);
+    const spent = pcs.filter((x) => x.status !== 'Draft').reduce((a, x) => a + x.total, 0);
+    const supOf = { cem: 'Siam Cement Distributor', sand: 'Mekong Sand & Gravel', grav: 'Mekong Sand & Gravel', reb: 'Asia Steel Trading', brk: 'Kampot Brick Factory' };
+    const reorderQty = (x) => { const st = { bag: 10, pc: 10 }[P[x.k].unit] || 1; return Math.max(st, Math.ceil((x.re * 2 - (x.avail ?? x.on)) / st) * st); };
+    const titles = { dash: ['Overview', 'Dashboard'], inv: ['Sales', 'Invoices'], ni: ['Sales · Invoices', 'New invoice'], dlv: ['Operations', 'Deliveries'], nd: ['Operations · Deliveries', 'New delivery'], exp: ['Finance', 'Expenses'], rep: ['Finance', 'Reports'], prod: ['Catalogue', 'Products & stock'], po: ['Purchasing', 'Purchases'], npo: ['Purchasing · Purchases', 'New purchase order'] };
+    const navDef = [['dash', 'Dashboard'], ['inv', 'Invoices', due.length], ['ni', 'New invoice'], ['dlv', 'Deliveries'], ['nd', 'New delivery', waiting.length], ['po', 'Purchases', toRecvN], ['npo', 'New purchase'], ['exp', 'Expenses'], ['rep', 'Reports'], ['prod', 'Products & stock', lowN]];
+    const nav = navDef.map(([v, label, b]) => ({ label, go: go(v), bg: s.view === v ? '#2a2d31' : 'transparent', fg: s.view === v ? '#fff' : '#c4c8cd', hasBadge: !!b, badge: b || '' }));
+
+    const dlvRows = dl.map((d) => ({ dest: d.dest || autoDest(stopsOf(d)), nStops: stopsOf(d).length + (stopsOf(d).length === 1 ? ' stop' : ' stops'), id: d.id, date: d.date, truck: d.truck, driver: d.driver, nOrders: d.orders.length, rev: fm(d.rev), exp: fm(d.et), profit: fm(d.profit), pColor: pCol(d.profit), status: d.status, sBg: pill[d.status][0], sFg: pill[d.status][1], ring: d.id === s.dlvSel ? '#c2410c' : '#e3e5e8', open: () => this.setState({ view: 'dlv', dlvSel: d.id }) })).reverse();
+
+    const kpis = [
+      { label: 'Revenue', value: fm(rev), sub: all.length + ' invoices issued', color: '#17191c' },
+      { label: 'Cost of materials', value: fm(cogs), sub: pc(cogs, rev) + ' of revenue', color: '#17191c' },
+      { label: 'Expenses', value: fm(dExp + oh), sub: fm(dExp) + ' trips · ' + fm(oh) + ' overhead', color: '#17191c' },
+      { label: 'Net profit', value: fm(net), sub: pc(net, rev) + ' net margin', color: pCol(net) }
+    ];
+    const flow = [['Materials (cost of goods)', cogs, '#94a3b8'], ['Trip expenses', dExp, '#ea580c'], ['Overhead', oh, '#9333ea'], ['Net profit', net, '#15803d']].map(([label, v, color]) => ({ label, value: fm(v), pct: pc(v, rev), w: Math.max(0, v / rev * 100).toFixed(1) + '%', color }));
+    const expMax = Math.max(...Object.values(catTot), oh);
+    const expTypes = [...Object.entries(catTot), ['Overhead', oh]].map(([k, v]) => ({ label: k, value: fm(v), w: (v / expMax * 100).toFixed(1) + '%', color: cc[k][2] }));
+
+    // invoices
+    const invPills = ['All', 'Unpaid', 'Partial', 'Paid'].map((f) => { const on = s.invF === f; const n = f === 'All' ? all.length : all.filter((o) => o.status === f).length; return { label: f + ' (' + n + ')', go: () => this.setState({ invF: f }), bg: on ? '#17191c' : '#fff', fg: on ? '#fff' : '#17191c', bd: on ? '#17191c' : '#cfd3d8' }; });
+    const invRows = all.filter((o) => s.invF === 'All' || o.status === s.invF).slice().reverse().map((o) => ({ id: o.id, date: o.date, cust: o.cust, dlv: o.dlv || 'Waiting', dColor: o.dlv ? '#17191c' : '#9a3412', total: fmC(o.revC, o.cur), bal: fmC(Math.max(0, o.balC), o.cur), status: o.status, sBg: pill[o.status][0], sFg: pill[o.status][1], bg: o.id === s.invSel ? '#fff7ed' : 'transparent', open: () => this.setState({ invSel: o.id }) }));
+    const io = oc[s.invSel];
+    const ip = io.rev - io.cogs - io.alloc;
+    const ioP = io.pays || { usd: io.cur === 'USD' ? io.paid : 0, khr: io.cur === 'KHR' ? io.paid * io.r : 0 };
+    const iv = { paysTxt: ioP.usd > 0 && ioP.khr > 0 ? ' (' + fm(ioP.usd) + ' + ' + fmK(ioP.khr) + ')' : '', rateTxt: (io.cur === 'KHR' ? 'Riel invoice' : 'Dollar invoice') + ' · $1 = ៛' + io.r.toLocaleString('en-US'), alt: '≈ ' + (io.cur === 'KHR' ? fm(Math.max(0, io.bal)) : fmK(Math.max(0, io.bal) * io.r)),
+      id: io.id, date: io.date, cust: io.cust, lines: io.lines, extra: io.extra, terms: io.terms || 'Due in 15 days', paid: fmC(io.paidC, io.cur), bal: fmC(Math.max(0, io.balC), io.cur), status: io.status, sBg: pill[io.status][0], sFg: pill[io.status][1], cogs: fm(io.cogs), alloc: fm(io.alloc), dlvTxt: io.dlv ? '(' + io.dlv + ')' : '', profit: fm(ip), margin: pc(ip, io.rev), pColor: pCol(ip), noDlv: !io.dlv, canPay: io.bal > 0.001,
+      pay: () => this.setState({ orders: s.orders.map((o) => (o.id === io.id ? { ...o, paid: io.rev, pays: { usd: ioP.usd + (io.cur === 'USD' ? Math.max(0, io.balC) : 0), khr: ioP.khr + (io.cur === 'KHR' ? Math.max(0, io.balC) : 0) } } : o)) }) };
+
+    // delivery detail
+    const d = dl.find((x) => x.id === s.dlvSel) || dl[0];
+    const custs = new Set(d.orders.map((id) => oc[id].cust));
+    const dStops = stopsOf(d), dDone = d.done || [];
+    const dd = { dest: d.dest || autoDest(dStops), stopsDone: dDone.filter((c) => dStops.includes(c)).length + ' of ' + dStops.length + ' dropped off', doneColor: dStops.every((c) => dDone.includes(c)) ? '#166534' : '#5b6168',
+      stops: dStops.map((c, i) => { const done = dDone.includes(c); return { n: done ? '✓' : String(i + 1), cust: c, site: siteOf(c), map: mapUrl(c), dotBg: done ? '#15803d' : '#c2410c', bd: done ? '#bbf7d0' : '#e3e5e8', bg: done ? '#f0fdf4' : '#fff' }; }),
+      id: d.id, date: d.date, truck: d.truck, driver: d.driver, status: d.status, sBg: pill[d.status][0], sFg: pill[d.status][1], nOrders: d.orders.length, nDrops: custs.size, exp: fm(d.et),
+      stats: [{ label: 'Revenue', value: fm(d.rev), color: '#17191c' }, { label: 'Materials', value: fm(d.cogs), color: '#17191c' }, { label: 'Trip expenses', value: fm(d.et), color: '#9a3412' }, { label: 'Delivery profit · ' + pc(d.profit, d.rev), value: fm(d.profit), color: pCol(d.profit) }],
+      orders: d.orders.map((id) => { const o = oc[id]; const p = o.rev - o.cogs - o.alloc; return { id, cust: o.cust, kg: fkg(o.kg), rev: fm(o.rev), alloc: fm(o.alloc), profit: fm(p), pColor: pCol(p) }; }),
+      allocTxt: d.byW ? 'Trip expenses are split across orders by load weight · ' + fkg(d.kg) + ' on this truck.' : 'A product on this trip has no weight, so trip expenses are split by revenue. Add weights under Products & stock.', allocColor: d.byW ? '#5b6168' : '#9a3412',
+      canStart: d.status === 'Scheduled', canDeliver: d.status === 'On the road',
+      start: () => this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, status: 'On the road' } : x)) }),
+      deliver: () => { const st = this.state, stock = { ...st.stock }; d.orders.forEach((id) => { const o = st.orders.find((y) => y.id === id); o.items.forEach(([kk, q]) => { stock[kk] = { ...stock[kk], on: stock[kk].on - q }; }); }); this.setState({ stock, deliveries: st.deliveries.map((x) => (x.id === d.id ? { ...x, status: 'Delivered' } : x)) }); },
+      exps: d.exp.map((e, i) => ({ cat: e.cat, note: (e.note || '—') + (e.cur === 'KHR' ? ' · paid ' + fmK(e.orig) : ''), amt: fm(e.amt), bg: cc[e.cat][0], fg: cc[e.cat][1],
+        remove: () => this.setState({ deliveries: s.deliveries.map((x) => (x.id === d.id ? { ...x, exp: x.exp.filter((_, j) => j !== i) } : x)) }) })) };
+    const setNe = {}; ['cat', 'cur', 'amt', 'note'].forEach((k) => { setNe[k] = (ev) => this.setState({ ne: { ...this.state.ne, [k]: ev.target.value } }); });
+    const addExp = () => {
+      const a = parseFloat(this.state.ne.amt); if (!(a > 0)) return;
+      const c = this.state.ne.cur, r = this.state.rate;
+      const e = { cat: this.state.ne.cat, amt: c === 'KHR' ? a / r : a, cur: c, orig: a, rate: r, note: this.state.ne.note };
+      this.setState({ deliveries: this.state.deliveries.map((x) => (x.id === d.id ? { ...x, exp: [...x.exp, e] } : x)), ne: { cat: this.state.ne.cat, cur: c, amt: '', note: '' } });
+    };
+
+    // new delivery
+    const nd = s.nd;
+    const avail = waiting.map((o) => ({ id: o.id, cust: o.cust, rev: fm(o.rev), items: o.lines.map((l) => l.name + ' · ' + l.qtyTxt.split(' × ')[0]).join(', '), checked: !!nd.sel[o.id], ring: nd.sel[o.id] ? '#c2410c' : '#e3e5e8',
+      toggle: () => this.setState({ err: '', nd: { ...this.state.nd, sel: { ...this.state.nd.sel, [o.id]: !this.state.nd.sel[o.id] } } }) }));
+    const setNd = {}; ['cur', 'date', 'truck', 'driver', 'dest', 'prov', 'fuel', 'loading', 'unloading', 'other', 'otherNote'].forEach((k) => { setNd[k] = (ev) => this.setState({ nd: { ...this.state.nd, [k]: ev.target.value } }); });
+    const selO = waiting.filter((o) => nd.sel[o.id]);
+    const present = [...new Set(selO.map((o) => o.cust))];
+    const stopNames = [...(nd.stopOrder || []).filter((c) => present.includes(c)), ...present.filter((c) => !(nd.stopOrder || []).includes(c))];
+    const moveStop = (i, dir) => { const a = stopNames.slice(), j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; this.setState({ nd: { ...this.state.nd, stopOrder: a } }); };
+    const ndStops = stopNames.map((c, i) => ({ n: String(i + 1), cust: c, site: siteOf(c), up: () => moveStop(i, -1), down: () => moveStop(i, 1), noUp: i === 0, noDown: i === stopNames.length - 1, upOp: i === 0 ? '0.4' : '1', downOp: i === stopNames.length - 1 ? '0.4' : '1' }));
+    const sRev = selO.reduce((a, o) => a + o.rev, 0), sCogs = selO.reduce((a, o) => a + o.cogs, 0);
+    const num = (v) => parseFloat(v) || 0;
+    const ndK = nd.cur === 'KHR' ? 1 / s.rate : 1;
+    const sExp = (num(nd.fuel) + num(nd.loading) + num(nd.unloading) + num(nd.other)) * ndK;
+    const sProfit = sRev - sCogs - sExp;
+    const ndSum = [{ label: 'Orders selected', value: String(selO.length) }, { label: 'Load weight', value: fkg(selO.reduce((a, o) => a + o.kg, 0)) }, { label: 'Revenue', value: fm(sRev) }, { label: 'Materials', value: fm(sCogs) }, { label: 'Trip expenses', value: fm(sExp) }];
+    const saveDlv = () => {
+      const st = this.state; const n = st.nd;
+      const ids = Object.keys(n.sel).filter((k) => n.sel[k] && st.orders.find((o) => o.id === k && !o.dlv));
+      if (!ids.length) { this.setState({ err: 'Pick at least one order to load.' }); return; }
+      const id = 'DLV-' + (208 + st.deliveries.length);
+      const exp = [['Fuel', n.fuel, ''], ['Loading', n.loading, ''], ['Unloading', n.unloading, ''], ['Other', n.other, n.otherNote]].filter(([, v]) => num(v) > 0).map(([cat, v, note]) => ({ cat, amt: n.cur === 'KHR' ? num(v) / st.rate : num(v), cur: n.cur, orig: num(v), rate: st.rate, note }));
+      this.setState({ view: 'dlv', dlvSel: id, err: '',
+        deliveries: [...st.deliveries, { id, date: n.date, truck: n.truck, driver: n.driver, status: 'Scheduled', orders: ids, exp, dest: n.prov || autoDest(stopNames), stops: stopNames, done: [] }],
+        orders: st.orders.map((o) => (ids.includes(o.id) ? { ...o, dlv: id } : o)),
+        nd: { ...n, sel: {}, prov: '', dest: '', stopOrder: [], fuel: '', loading: '', unloading: '', other: '', otherNote: '' } });
+    };
+
+    const activeKeys = Object.keys(P).filter((k) => P[k].active !== false);
+    const pickFor = (ctx, i, cur, patchOf) => {
+      const open = !!(s.pickLine && s.pickLine.ctx === ctx && s.pickLine.i === i);
+      return { pName: P[cur].name + ' (' + P[cur].unit + ')', picking: open, pickTxt: open ? 'true' : 'false', pickBd: open ? '#c2410c' : '#cfd3d8', noOpts: activeKeys.length === 0,
+        togglePick: () => this.setState({ pickLine: open ? null : { ctx, i } }),
+        opts: open ? activeKeys.map((k) => ({ name: P[k].name, meta: (ctx === 'ni' ? fm(P[k].price) : 'cost ' + fm(P[k].cost)) + ' per ' + P[k].unit + ' · ' + (s.stock[k] ? availOf(k).toLocaleString('en-US') : 0) + ' available', selTxt: k === cur ? 'true' : 'false', bg: k === cur ? '#fff7ed' : '#fff', bd: k === cur ? '#c2410c' : '#e3e5e8',
+          pick: () => { const st = this.state; this.setState({ pickLine: null, [ctx]: { ...st[ctx], lines: st[ctx].lines.map((x, j) => (j === i ? { ...x, ...patchOf(k) } : x)) } }); } })) : [] };
+    };
+    // customer search
+    const cstat = {}; Object.values(oc).forEach((o) => { const c = cstat[o.cust] = cstat[o.cust] || { n: 0, due: 0 }; c.n++; c.due += Math.max(0, o.bal); });
+    const ini = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    const limOf = (n) => { const x = s.customers.find((y) => y.name === n); return x && x.limit > 0 ? x.limit : null; };
+    const cMeta = (n) => { const c = cstat[n], L = limOf(n); const base = !c ? 'New' : c.due > 0.001 ? 'Owes ' + fm(c.due) : 'All paid'; return L ? base + ' · limit ' + fm(L).replace('.00', '') : base; };
+    const cq = (s.custQ || '').trim().toLowerCase(), cqDigits = cq.replace(/\D/g, '');
+    const cbList = s.customers.filter((c) => !cq || c.name.toLowerCase().includes(cq) || (cqDigits.length >= 2 && c.phone.replace(/\D/g, '').includes(cqDigits)))
+      .sort((a, b) => ((cstat[b.name] || { n: 0 }).n - (cstat[a.name] || { n: 0 }).n)).slice(0, 8)
+      .map((c) => ({ name: c.name, phone: c.phone || 'No phone', site: c.site || '—', ini: ini(c.name), meta: cMeta(c.name), oweColor: cstat[c.name] && cstat[c.name].due > 0.001 ? '#9a3412' : '#5b6168',
+        selTxt: s.ni.cust === c.name ? 'true' : 'false', bg: s.ni.cust === c.name ? '#fff7ed' : 'transparent',
+        pick: () => this.setState({ custOpen: false, custQ: '', niErr: '', ni: { ...this.state.ni, cust: c.name } }) }));
+    const selC = s.customers.find((c) => c.name === s.ni.cust);
+    const cb = { isOpen: !!s.custOpen, openTxt: s.custOpen ? 'true' : 'false', q: s.custQ || '', list: cbList, none: cbList.length === 0,
+      text: s.custOpen ? (s.custQ || '') : s.ni.cust === '__new' ? (s.ni.newCust ? s.ni.newCust + ' (new customer)' : 'New customer') : s.ni.cust,
+      type: (ev) => this.setState({ custOpen: true, custQ: ev.target.value }),
+      open: () => { if (!this.state.custOpen) this.setState({ custOpen: true, custQ: '' }); },
+      close: () => this.setState({ custOpen: false, custQ: '' }),
+      addLabel: (s.custQ || '').trim() ? 'Add “' + s.custQ.trim() + '” as a new customer' : 'New customer',
+      addNew: () => { const q = (this.state.custQ || '').trim(), isPhone = q && /^[\d\s+-]+$/.test(q); this.setState({ custOpen: false, custQ: '', ni: { ...this.state.ni, cust: '__new', newCust: isPhone ? '' : q, phone: isPhone ? q : '' } }); },
+      hasSel: !!selC, selMeta: selC ? (selC.phone || 'No phone') + ' · ' + (selC.site || 'No site') + ' · ' + cMeta(selC.name) : '' };
+    // new invoice
+    const ni = s.ni;
+    const upNi = (patch) => this.setState({ niErr: '', ni: { ...this.state.ni, ...patch } });
+    const setNi = {}; ['cust', 'newCust', 'phone', 'site', 'date', 'terms', 'disc', 'paidUsd', 'paidKhr', 'method', 'note'].forEach((k) => { setNi[k] = (ev) => upNi({ [k]: ev.target.value }); });
+    const upLine = (i, patch) => upNi({ lines: this.state.ni.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+    const niK = ni.cur === 'KHR' ? 1 / s.rate : 1;
+    const priceIn = (usd, cur) => (cur === 'KHR' ? String(Math.round(usd * this.state.rate / 100) * 100) : usd.toFixed(2));
+    const convStr = (v, from, to) => { const n = num(v); if (v === '' || from === to) return v; return to === 'KHR' ? String(Math.round(n * this.state.rate / 100) * 100) : (n / this.state.rate).toFixed(2); };
+    const setNiCur = (ev) => { const to = ev.target.value, f = this.state.ni; if (to === f.cur) return; upNi({ cur: to, disc: convStr(f.disc, f.cur, to), lines: f.lines.map((l) => ({ ...l, pr: convStr(l.pr, f.cur, to) })) }); };
+    let niSub = 0, niCost = 0;
+    const niLines = ni.lines.map((l, i) => {
+      const p = P[l.k], q = num(l.q), u = num(l.pr), uUsd = u * niK;
+      niSub += q * u; niCost += q * p.cost;
+      const lm = uUsd ? (uUsd - p.cost) / uUsd : 0;
+      return { k: l.k, q: l.q, pr: l.pr, unit: p.unit, total: fmC(q * u, ni.cur), costTxt: 'Cost ' + fmC(p.cost / niK, ni.cur) + '/' + p.unit + ' · margin ' + (lm * 100).toFixed(0) + '%', warn: uUsd > 0 && uUsd < p.cost, canRemove: ni.lines.length > 1,
+        ...pickFor('ni', i, l.k, (k) => ({ k, pr: priceIn(P[k].price, this.state.ni.cur) })),
+        setQ: (ev) => upLine(i, { q: ev.target.value }),
+        setP: (ev) => upLine(i, { pr: ev.target.value }),
+        remove: () => upNi({ lines: this.state.ni.lines.filter((_, j) => j !== i) }) };
+    });
+    const addLine = () => upNi({ lines: [...this.state.ni.lines, { k: 'grav', q: '', pr: priceIn(P.grav.price, this.state.ni.cur) }] });
+    const niRaw = niSub - num(ni.disc), niRnd = ni.cur === 'KHR' ? Math.round(niRaw / 100) * 100 - niRaw : 0;
+    const niTotal = niRaw + niRnd;
+    const niPaidRaw = ni.cur === 'KHR' ? num(ni.paidKhr) + num(ni.paidUsd) * s.rate : num(ni.paidUsd) + num(ni.paidKhr) / s.rate;
+    const niPaid = Math.min(niPaidRaw, Math.max(niTotal, 0));
+    const niGp = niTotal * niK - niCost;
+    const niId = 'INV-' + (1041 + s.orders.length);
+    const isNewCust = ni.cust === '__new';
+    const niSum = [{ label: 'Subtotal (' + ni.lines.length + ' items)', value: fmC(niSub, ni.cur) }, { label: 'Discount', value: fmC(-num(ni.disc), ni.cur) }].concat(ni.cur === 'KHR' ? [{ label: 'Rounding (៛100)', value: fmC(niRnd, ni.cur) }] : []);
+    const niPay = [{ label: 'Paid now (' + ni.method + ')' + (num(ni.paidUsd) > 0 && num(ni.paidKhr) > 0 ? ' · mixed' : ''), value: fmC(niPaid, ni.cur) }, { label: 'Balance due', value: fmC(niTotal - niPaid, ni.cur) }];
+    const saveNi = (plan) => () => {
+      const st = this.state, f = st.ni;
+      const name = f.cust === '__new' ? f.newCust.trim() : f.cust;
+      if (!name) { this.setState({ niErr: f.cust === '__new' ? 'Enter the new customer’s name.' : 'Choose a customer.' }); return; }
+      const items = f.lines.filter((l) => num(l.q) > 0).map((l) => [l.k, num(l.q), num(l.pr)]);
+      if (!items.length) { this.setState({ niErr: 'Add at least one item with a quantity.' }); return; }
+      const id = 'INV-' + (1041 + st.orders.length);
+      const o = { id, cust: name, date: f.date, terms: f.terms, cur: f.cur, rate: st.rate, paid: niPaid * niK, pays: { usd: num(f.paidUsd), khr: num(f.paidKhr) }, items, disc: num(f.disc), dlv: null };
+      const customers = st.customers.some((c) => c.name.toLowerCase() === name.toLowerCase()) ? st.customers : [...st.customers, { name, phone: f.phone || '', site: f.site || '', limit: null }];
+      const fresh = { cust: name, newCust: '', phone: '', site: '', date: f.date, terms: f.terms, lines: [{ k: 'cem', q: '', pr: priceIn(P.cem.price, f.cur) }], cur: f.cur, disc: '', paidUsd: '', paidKhr: '', method: 'Cash', note: '' };
+      this.setState(plan
+        ? { customers, orders: [...st.orders, o], ni: fresh, view: 'nd', nd: { ...st.nd, sel: { [id]: true } } }
+        : { customers, orders: [...st.orders, o], ni: fresh, view: 'inv', invSel: id, invF: 'All' });
+    };
+
+    // purchases view
+    const poKpis = [
+      { label: 'Bought this week', value: fm(spent), sub: pcs.filter((x) => x.status !== 'Draft').length + ' orders sent', color: '#17191c' },
+      { label: 'Waiting to receive', value: String(toRecvN), sub: 'orders on the way', color: '#1e40af' },
+      { label: 'Owed to suppliers', value: fm(owedSupN), sub: 'unpaid balances', color: owedSupN > 0 ? '#9a3412' : '#15803d' },
+      { label: 'Low on stock', value: String(lowN), sub: lowKeys.map((k) => P[k].name.split(' ')[0]).join(', ') || 'All good', color: lowN ? '#b91c1c' : '#15803d' }
+    ];
+    const poPills = ['All', 'Draft', 'Ordered', 'Partially received', 'Received'].map((f) => { const on = s.poF === f; const n = f === 'All' ? pcs.length : pcs.filter((x) => x.status === f).length; return { label: f + ' (' + n + ')', go: () => this.setState({ poF: f }), bg: on ? '#17191c' : '#fff', fg: on ? '#fff' : '#17191c', bd: on ? '#17191c' : '#cfd3d8' }; });
+    const poRows = pcs.filter((x) => s.poF === 'All' || x.status === s.poF).slice().reverse().map((x) => ({ id: x.id, date: x.date, sup: x.sup, items: x.lines.map(([k]) => P[k].name.split(' ')[0]).join(', '), total: fmC(x.totalC, x.cur), bal: fmC(Math.max(0, x.balC), x.cur), balColor: x.bal > 0.001 ? '#9a3412' : '#5b6168', status: x.status, sBg: poPill[x.status][0], sFg: poPill[x.status][1], bg: x.id === s.poSel ? '#fff7ed' : 'transparent', open: () => this.setState({ poSel: x.id }) }));
+    const px = pcs.find((x) => x.id === s.poSel) || pcs[0];
+    const order = ['Draft', 'Ordered', 'Received'], si = { Draft: 0, Ordered: 1, 'Partially received': 1, Received: 2, 'Closed short': 2 }[px.status];
+    const updPo = (patch) => this.setState({ pos: this.state.pos.map((x) => (x.id === px.id ? { ...x, ...patch } : x)) });
+    const pv = { id: px.id, sup: px.sup, date: px.date, terms: px.terms, status: px.status, sBg: poPill[px.status][0], sFg: poPill[px.status][1],
+      when: px.status === 'Received' || px.status === 'Closed short' ? 'received ' + px.recv : px.status === 'Partially received' ? 'part received ' + px.recv + ', rest expected' : 'expected ' + px.exp,
+      steps: order.map((t, i) => ({ label: t, c: i <= si ? '#c2410c' : '#e3e5e8', ink: i <= si ? '#17191c' : '#5b6168' })),
+      lines: px.lines2.map((l) => ({ name: P[l.k].name, qty: (px.status === 'Partially received' || px.status === 'Closed short' ? l.rq + ' of ' : '') + l.q + ' ' + P[l.k].unit, pr: fmC(l.prC, px.cur), lu: fm(l.lu) })),
+      landed: Object.entries(px.landObj).map(([k, v]) => ({ label: k, amt: fmC(v, px.cur) })),
+      sub: fmC(px.subC, px.cur), total: fmC(px.totalC, px.cur), paid: fmC(px.paid, px.cur), bal: fmC(Math.max(0, px.balC), px.cur), rateTxt: (px.cur === 'KHR' ? 'Billed in riel' : 'Billed in dollars') + ' · $1 = ៛' + px.r.toLocaleString('en-US'), alt: '≈ ' + (px.cur === 'KHR' ? fm(px.total) + ' total' : fmK(px.totalC * px.r) + ' total'), balColor: px.bal > 0.001 ? '#9a3412' : '#15803d',
+      canSend: px.status === 'Draft', canReceive: px.status === 'Ordered' || px.status === 'Partially received', canPay: px.status !== 'Draft' && px.bal > 0.001, isReceived: px.status === 'Received' || px.status === 'Closed short', recv: px.recv + (px.short ? ' · ' + px.short : ''),
+      send: () => updPo({ status: 'Ordered' }),
+      pay: () => updPo({ paid: px.totalC }),
+      receive: () => {
+        const stock = { ...this.state.stock };
+        px.lines2.forEach((l) => { const q = l.q - (l.rq || 0); if (q <= 0) return; const c = stock[l.k]; const on = c.on + q; stock[l.k] = { ...c, on, avg: (c.on * c.avg + q * l.lu) / on }; });
+        this.setState({ stock, pos: this.state.pos.map((x) => (x.id === px.id ? { ...x, status: 'Received', recv: 'Dec 7', rq: x.lines.map(([, q]) => q) } : x)) });
+      } };
+
+    // new purchase
+    const np = s.np;
+    const upNp = (patch) => this.setState({ npErr: '', np: { ...this.state.np, ...patch } });
+    const setNp = {}; ['sup', 'exp', 'terms', 'transport', 'unloading', 'other', 'paid'].forEach((k) => { setNp[k] = (ev) => upNp({ [k]: ev.target.value }); });
+    const upNpLine = (i, patch) => upNp({ lines: this.state.np.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+    const npK = np.cur === 'KHR' ? 1 / s.rate : 1;
+    const costIn = (usd, cur) => (cur === 'KHR' ? String(Math.round(usd * this.state.rate / 50) * 50) : usd.toFixed(2));
+    const setNpCur = (ev) => { const to = ev.target.value, f = this.state.np; if (to === f.cur) return; const cv = (v) => { if (v === '') return v; const n = num(v); return to === 'KHR' ? String(Math.round(n * this.state.rate / 50) * 50) : (n / this.state.rate).toFixed(2); }; upNp({ cur: to, transport: cv(f.transport), unloading: cv(f.unloading), other: cv(f.other), paid: cv(f.paid), lines: f.lines.map((l) => ({ ...l, pr: cv(l.pr) })) }); };
+    const npSubV = np.lines.reduce((a, l) => a + num(l.q) * num(l.pr), 0);
+    const npLand = num(np.transport) + num(np.unloading) + num(np.other);
+    const npLines = np.lines.map((l, i) => {
+      const st = s.stock[l.k], q = num(l.q), pr = num(l.pr);
+      const lastPr = P[l.k].cost;
+      const diff = pr && lastPr ? (pr * npK - lastPr) / lastPr * 100 : 0;
+      return { k: l.k, q: l.q, pr: l.pr, total: fmC(q * pr, np.cur), canRemove: np.lines.length > 1,
+        hint: 'In stock ' + st.on + ' ' + P[l.k].unit + ' (reorder at ' + st.re + ') · last price ' + fmC(lastPr / npK, np.cur) + (Math.abs(diff) >= 0.5 ? ' · ' + (diff > 0 ? '+' : '') + diff.toFixed(0) + '% vs last' : ''),
+        hintColor: diff > 3 ? '#b91c1c' : '#5b6168',
+        ...pickFor('np', i, l.k, (k) => ({ k, pr: costIn(P[k].cost, this.state.np.cur) })), setQ: (ev) => upNpLine(i, { q: ev.target.value }), setP: (ev) => upNpLine(i, { pr: ev.target.value }),
+        remove: () => upNp({ lines: this.state.np.lines.filter((_, j) => j !== i) }) };
+    });
+    const npTotalV = npSubV + npLand;
+    const npCheck = np.lines.filter((l) => num(l.q) > 0).map((l) => { const q = num(l.q), pr = num(l.pr), lu = (npSubV ? (q * pr + npLand * q * pr / npSubV) / q : pr) * npK, price = P[l.k].price, m = (price - lu) / price; return { name: P[l.k].name.split(' ')[0] + ' ' + (P[l.k].name.split(' ')[1] || ''), lu: fm(lu), price: fm(price), m: (m * 100).toFixed(0) + '%', color: m < 0.15 ? '#b91c1c' : '#15803d' }; });
+    const npId = 'PO-' + String(311 + s.pos.length);
+    const saveNp = (status) => () => {
+      const st = this.state, f = st.np;
+      const lines = f.lines.filter((l) => num(l.q) > 0).map((l) => [l.k, num(l.q), num(l.pr)]);
+      if (!lines.length) { this.setState({ npErr: 'Add at least one material with a quantity.' }); return; }
+      const land = {}; if (num(f.transport)) land.Transport = num(f.transport); if (num(f.unloading)) land.Unloading = num(f.unloading); if (num(f.other)) land.Other = num(f.other);
+      const id = 'PO-' + String(311 + st.pos.length);
+      this.setState({ pos: [...st.pos, { id, sup: f.sup, date: 'Dec 7', exp: f.exp, terms: f.terms, status, cur: f.cur, rate: st.rate, lines, land, paid: num(f.paid) }], poSel: id, poF: 'All', view: 'po',
+        np: { ...f, lines: [{ k: 'cem', q: '', pr: costIn(P.cem.cost, f.cur) }], transport: '', unloading: '', other: '', paid: '' } });
+    };
+    const addLow = () => {
+      const have = new Set(this.state.np.lines.filter((l) => num(l.q) > 0).map((l) => l.k));
+      const add = stockArr.filter((x) => x.avail < x.re && P[x.k].active !== false && !have.has(x.k)).map((x) => ({ k: x.k, q: String(reorderQty(x)), pr: costIn(P[x.k].cost, this.state.np.cur) }));
+      upNp({ lines: [...this.state.np.lines.filter((l) => num(l.q) > 0), ...add] });
+    };
+    // expenses
+    const allExp = [];
+    dl.forEach((x) => x.exp.forEach((e) => allExp.push({ date: x.date, cat: e.cat, desc: (e.note || '—') + (e.cur === 'KHR' ? ' · paid ' + fmK(e.orig) : ''), ref: x.id, amt: e.amt })));
+    s.overhead.forEach((o) => allExp.push({ date: o.date, cat: 'Overhead', desc: o.desc, ref: '—', amt: o.amt }));
+    const tot = { ...catTot, Overhead: oh };
+    const expPills = ['All', 'Fuel', 'Loading', 'Unloading', 'Other', 'Overhead'].map((f) => { const on = s.expF === f; return { label: f + ' · ' + fm(f === 'All' ? dExp + oh : tot[f]), go: () => this.setState({ expF: f }), bg: on ? '#17191c' : '#fff', fg: on ? '#fff' : '#17191c', bd: on ? '#17191c' : '#cfd3d8' }; });
+    const ef = allExp.filter((e) => s.expF === 'All' || e.cat === s.expF);
+    const expRows = ef.map((e) => ({ ...e, amt: fm(e.amt), bg: cc[e.cat][0], fg: cc[e.cat][1] }));
+
+    // reports
+    const L = (label, v, o) => ({ label, value: fm(v), indent: (o && o.i) ? '16px' : '0', rule: (o && o.r) ? '1px solid #e3e5e8' : '0', weight: (o && o.b) ? '700' : '400', color: (o && o.c) || '#17191c', size: (o && o.big) ? '17px' : '14px' });
+    const pl = [L('Revenue', rev, { b: 1 }), L('Cost of materials', -cogs, { i: 1 }), L('Gross profit · ' + pc(rev - cogs, rev), rev - cogs, { b: 1, r: 1 }),
+      L('Fuel', -catTot.Fuel, { i: 1 }), L('Loading', -catTot.Loading, { i: 1 }), L('Unloading', -catTot.Unloading, { i: 1 }), L('Other trip costs', -catTot.Other, { i: 1 }),
+      L('Profit after deliveries', rev - cogs - dExp, { b: 1, r: 1 }), L('Overhead', -oh, { i: 1 }), L('Net profit · ' + pc(net, rev), net, { b: 1, r: 1, c: pCol(net), big: 1 })];
+    const bp = {};
+    all.forEach((o) => o.items.forEach(([k, q, pr]) => { bp[k] = bp[k] || { q: 0, r: 0 }; bp[k].q += q; bp[k].r += q * (pr ?? P[k].price); }));
+    const byProd = Object.keys(bp).map((k) => { const p = P[k], q = bp[k].q, r = bp[k].r, g = r - q * p.cost; return { name: p.name, qty: q + ' ' + p.unit, rev: fm(r), gp: fm(g), m: pc(g, r), _g: g }; }).sort((a, b) => b._g - a._g);
+    const bc = {};
+    all.forEach((o) => { const c = bc[o.cust] = bc[o.cust] || { n: 0, rev: 0, p: 0, due: 0 }; c.n++; c.rev += o.rev; c.p += o.rev - o.cogs - o.alloc; c.due += o.bal; });
+    const byCust = Object.entries(bc).sort((a, b) => b[1].rev - a[1].rev).map(([name, c]) => ({ name, n: c.n, rev: fm(c.rev), profit: fm(c.p), pColor: pCol(c.p), due: fm(c.due) }));
+    // products module
+    const pTerm = (s.pq || '').trim().toLowerCase();
+    const cats = ['All', 'Cement', 'Aggregates', 'Steel', 'Masonry', 'Roofing', 'Other'];
+    const catPills = cats.filter((c) => c === 'All' || Object.values(P).some((p) => p.cat === c)).map((c) => { const on = s.pcat === c; return { label: c, go: () => this.setState({ pcat: c }), bg: on ? '#17191c' : '#fff', fg: on ? '#fff' : '#17191c', bd: on ? '#17191c' : '#cfd3d8' }; });
+    const prodRows = stockArr.filter((x) => { const p = P[x.k]; return (s.pcat === 'All' || p.cat === s.pcat) && (!pTerm || p.name.toLowerCase().includes(pTerm) || (p.sku || '').toLowerCase().includes(pTerm)); }).map((x) => {
+      const p = P[x.k], act = p.active !== false, low = act && x.avail < x.re, mg = p.price ? (p.price - x.avg) / p.price : 0;
+      return { avail: x.avail.toLocaleString('en-US'), availColor: x.avail < 0 ? '#b91c1c' : '#17191c', stockSub: x.on.toLocaleString('en-US') + ' on hand · ' + x.res.toLocaleString('en-US') + ' reserved', wTxt: p.w > 0 ? p.w.toLocaleString('en-US') + ' kg/' + p.unit : 'no weight', name: p.name, sku: p.sku || '—', cat: p.cat || 'Other', unit: p.unit, on: x.on.toLocaleString('en-US'), re: String(x.re), cost: fm(x.avg), price: fm(p.price), m: (mg * 100).toFixed(1) + '%', mColor: mg < 0.15 ? '#b91c1c' : '#17191c', low,
+        status: !act ? 'Inactive' : low ? 'Low · reorder' : 'In stock', sBg: !act ? '#eef0f2' : low ? '#fee2e2' : '#dcfce7', sFg: !act ? '#334155' : low ? '#991b1b' : '#166534',
+        rowBg: s.pe && s.pe.k === x.k ? '#fff7ed' : 'transparent', op: act ? '1' : '0.6',
+        edit: () => this.setState({ peErr: '', pe: { k: x.k, name: p.name, sku: p.sku || '', cat: p.cat || 'Other', unit: p.unit, sup: p.sup || 'Siam Cement Distributor', price: String(p.price), cost: String(p.cost), w: p.w ? String(p.w) : '', re: String(x.re), adj: '', adjReason: 'Stock count correction', active: act } }),
+        reorder: () => this.setState({ view: 'npo', npErr: '', np: { ...this.state.np, sup: p.sup || supOf[x.k], lines: [{ k: x.k, q: String(reorderQty(x)), pr: costIn(p.cost, this.state.np.cur) }] } }) };
+    });
+    const pe0 = s.pe;
+    let pe = {};
+    const setPe = {}; ['name', 'sku', 'cat', 'unit', 'sup', 'price', 'cost', 'w', 're', 'open', 'adj', 'adjReason'].forEach((k) => { setPe[k] = (ev) => this.setState({ peErr: '', pe: { ...this.state.pe, [k]: ev.target.value } }); });
+    if (pe0) {
+      const isNew = !pe0.k, pr = num(pe0.price), co = isNew ? num(pe0.cost) : s.stock[pe0.k].avg, mg = pr ? (pr - co) / pr : 0;
+      const on = isNew ? 0 : s.stock[pe0.k].on, adj = Math.round(num(pe0.adj));
+      pe = { ...pe0, isNew, isEdit: !isNew, title: isNew ? 'New product' : 'Edit product', saveLabel: isNew ? 'Add product' : 'Save changes',
+        marginLabel: isNew ? 'Margin at these prices' : 'Margin vs average cost (' + fm(co) + ')', marginTxt: pr ? (mg * 100).toFixed(1) + '% · ' + fm(pr - co) + ' per ' + pe0.unit : '—', mColor: mg < 0.15 ? '#b91c1c' : '#15803d',
+        onTxt: on.toLocaleString('en-US') + ' ' + pe0.unit, hasAdj: adj !== 0, afterTxt: Math.max(0, on + adj).toLocaleString('en-US') + ' ' + pe0.unit };
+    }
+    const savePe = () => {
+      const st = this.state, f = st.pe; if (!f) return;
+      const name = (f.name || '').trim();
+      if (!name) { this.setState({ peErr: 'Give the product a name.' }); return; }
+      if (!(num(f.price) > 0)) { this.setState({ peErr: 'Enter a selling price.' }); return; }
+      if (!(num(f.cost) > 0)) { this.setState({ peErr: 'Enter the buying price.' }); return; }
+      if (!(num(f.w) > 0)) { this.setState({ peErr: 'Enter the load weight per unit so trip costs can be shared by weight.' }); return; }
+      const dup = Object.entries(st.products).find(([k, p]) => k !== f.k && p.name.toLowerCase() === name.toLowerCase());
+      if (dup) { this.setState({ peErr: 'A product with this name already exists.' }); return; }
+      const k = f.k || 'p' + (Object.keys(st.products).length + 1) + '_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 8);
+      const prod = { name, sku: (f.sku || '').trim().toUpperCase(), cat: f.cat, unit: f.unit, sup: f.sup, price: num(f.price), cost: num(f.cost), w: num(f.w), active: f.active };
+      const stock = { ...st.stock };
+      if (f.k) { const c = stock[k]; stock[k] = { ...c, re: Math.round(num(f.re)), on: Math.max(0, c.on + Math.round(num(f.adj))) }; }
+      else stock[k] = { on: Math.round(num(f.open)), avg: num(f.cost), re: Math.round(num(f.re)) };
+      this.setState({ products: { ...st.products, [k]: prod }, stock, pe: null, peErr: '', pcat: 'All', pq: '' });
+    };
+
+    return {
+      nav, crumb: titles[s.view][0], title: titles[s.view][1],
+      isDash: s.view === 'dash', isInv: s.view === 'inv', isDlv: s.view === 'dlv', isNew: s.view === 'nd', isExp: s.view === 'exp', isRep: s.view === 'rep', isProd: s.view === 'prod',
+      goInv: go('inv'), goNew: go('nd'), goDlv: go('dlv'), goNi: go('ni'), isNi: s.view === 'ni',
+      rt: { view: s.rateDraft === null, editing: s.rateDraft !== null, txt: '៛' + s.rate.toLocaleString('en-US'), date: s.rateDate, draft: s.rateDraft === null ? '' : s.rateDraft,
+        open: () => this.setState({ rateDraft: String(this.state.rate) }), setDraft: (ev) => this.setState({ rateDraft: ev.target.value }), cancel: () => this.setState({ rateDraft: null }),
+        save: () => { const v = Math.round(num(this.state.rateDraft)); if (v >= 1000 && v <= 10000) this.setState({ rate: v, rateDate: 'Dec 7', rateDraft: null }); } },
+      ndStep: nd.cur === 'KHR' ? '100' : '0.01',
+      cl: (() => { const c = s.customers.find((y) => y.name === s.ni.cust); if (!c) return { show: false }; const ed = s.limitDraft !== null && s.limitDraft !== undefined; return { show: true, view: !ed, editing: ed, txt: c.limit > 0 ? fm(c.limit) : 'No limit', editLabel: c.limit > 0 ? 'Change' : 'Set a limit', draft: ed ? s.limitDraft : '',
+        open: () => this.setState({ limitDraft: c.limit > 0 ? String(c.limit) : '' }), setDraft: (ev) => this.setState({ limitDraft: ev.target.value }), cancel: () => this.setState({ limitDraft: null }),
+        save: () => { const v = Math.round(num(this.state.limitDraft)); this.setState({ limitDraft: null, customers: this.state.customers.map((y) => (y.name === c.name ? { ...y, limit: v > 0 ? v : null } : y)) }); } }; })(),
+      cr: (() => { const L = limOf(s.ni.cust); if (!L) return { has: false }; const owed = (cstat[s.ni.cust] || { due: 0 }).due, after = owed + Math.max(0, niTotal - niPaid) * niK, over = after - L;
+        return over > 0.005 ? { has: true, role: 'alert', bg: '#fef2f2', fg: '#991b1b', bd: '#fecaca', title: 'Over credit limit by ' + fm(over), body: 'Owes ' + fm(owed) + ' now, ' + fm(after) + ' after this invoice. Limit ' + fm(L) + '. Sales staff need owner or office approval to save.' }
+          : { has: true, role: 'status', bg: '#f0fdf4', fg: '#166534', bd: '#bbf7d0', title: 'Within credit limit', body: fm(after) + ' of ' + fm(L) + ' used after this invoice.' }; })(),
+      cb, ni, setNi, niLines, addLine, niId, isNewCust, niSum, niPay, niTotal: fmC(niTotal, ni.cur), niAlt: '≈ ' + (ni.cur === 'KHR' ? fm(niTotal * niK) : fmK(niTotal * s.rate)), niSym: ni.cur === 'KHR' ? '៛' : '$', niStep: ni.cur === 'KHR' ? '100' : '0.01', setNiCur, rateNum: s.rate.toLocaleString('en-US'), niCost: fm(niCost), niGp: fm(niGp), niGpColor: pCol(niGp), niMargin: pc(niGp, niTotal), saveNi: saveNi(false), saveNiPlan: saveNi(true), hasNiErr: !!s.niErr, niErr: s.niErr,
+      kpis, flow, expTypes, revTotal: fm(rev), expTotal: fm(dExp + oh),
+      waitCount: waiting.length, waitValue: fm(waiting.reduce((a, o) => a + o.rev, 0)), dueTotal: fm(due.reduce((a, o) => a + o.bal, 0)), dueCount: due.length,
+      dlvRows, invPills, invRows, iv, dd, ne: s.ne, setNe, addExp,
+      ndStops, ndHasStops: ndStops.length > 0, ndDestAuto: autoDest(stopNames),
+      nd, setNd, avail, noAvail: avail.length === 0, ndSum, ndProfit: fm(sProfit), ndProfitColor: pCol(sProfit), ndMargin: pc(sProfit, sRev), saveDlv, hasErr: !!s.err, err: s.err,
+      expPills, expRows, expCount: ef.length, expFiltTotal: fm(ef.reduce((a, e) => a + e.amt, 0)),
+      pl, byProd, byCust, prodRows, noProdRows: prodRows.length === 0, prodCount: Object.keys(P).length + ' products, ' + activeKeys.length + ' active', catPills, pq: s.pq, setPq: (ev) => this.setState({ pq: ev.target.value }),
+      peOpen: !!pe0, pe, setPe, savePe, closePe: () => this.setState({ pe: null, peErr: '' }), hasPeErr: !!s.peErr, peErr: s.peErr,
+      togglePeActive: () => this.setState({ pe: { ...this.state.pe, active: !this.state.pe.active } }),
+      newProd: () => this.setState({ view: 'prod', peErr: '', pe: { k: null, name: '', sku: '', cat: 'Steel', unit: 'pc', sup: 'Asia Steel Trading', price: '', cost: '', w: '', re: '', open: '', adj: '', adjReason: 'Stock count correction', active: true } }),
+      isPo: s.view === 'po', isNpo: s.view === 'npo', goPo: go('po'), goNpo: go('npo'), poKpis, poPills, poRows, pv,
+      np, setNp, npLines, npAdd: () => upNp({ lines: [...this.state.np.lines, { k: 'cem', q: '', pr: costIn(P.cem.cost, this.state.np.cur) }] }), addLow, hasLow: lowN > 0, lowCount: lowN, npId,
+      npSum: [{ label: 'Materials', value: fmC(npSubV, np.cur) }, { label: 'Landed costs', value: fmC(npLand, np.cur) }, { label: 'Paid now', value: fmC(num(np.paid), np.cur) }], npTotal: fmC(npTotalV, np.cur), npOwe: fmC(Math.max(0, npTotalV - num(np.paid)), np.cur), npAlt: '≈ ' + (np.cur === 'KHR' ? fm(npTotalV * npK) : fmK(npTotalV * s.rate)), npSym: np.cur === 'KHR' ? '៛' : '$', npStep: np.cur === 'KHR' ? '50' : '0.01', setNpCur, npCheck,
+      npSend: saveNp('Ordered'), npDraft: saveNp('Draft'), hasNpErr: !!s.npErr, npErr: s.npErr, owedSup: fm(owedSupN), toRecv: toRecvN
+    };
+  }
+}
+</script>
+</body>
+</html>
