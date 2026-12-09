@@ -194,6 +194,44 @@ describe('sync engine: push', () => {
     expect(new Set(keys).size).toBe(1) // every attempt reused the same idempotency key
   })
 
+  it('re-sends a command whose answer never arrived (app killed mid-sync) with the same key', async () => {
+    // The server saved the work, but the app died before it could take the command off the
+    // queue. On the next start it is still pending and goes out again unchanged; the server
+    // answers the repeat with the stored result (pgTAP covers that side).
+    await upsertCustomer(customer, { canSetCredit: true })
+    const [queued] = await db.outbox.toArray()
+    await settle()
+    expect(await db.outbox.count()).toBe(0)
+
+    const { seq: _seq, ...entry } = queued!
+    void _seq
+    await db.outbox.add(entry) // as if the delete after the first answer never happened
+    await settle()
+    expect(await db.outbox.count()).toBe(0)
+    expect(server.calls).toHaveLength(2)
+    expect(server.calls[1]).toEqual(server.calls[0])
+    expect(await db.customers.count()).toBe(1)
+  })
+
+  it('never sends a command twice when syncs overlap', async () => {
+    await upsertProduct(product)
+    await Promise.all([syncNow(), syncNow(), syncNow()])
+    await settle()
+    expect(server.calls.filter((call) => call.name === 'upsert_product')).toHaveLength(1)
+  })
+
+  it('a rejected command does not block the ones behind it, and stays visible until handled', async () => {
+    server.rpcResults.push({ ok: false, transient: false, message: 'forbidden' })
+    await upsertProduct(product)
+    await settle()
+    await upsertCustomer(customer, { canSetCredit: true })
+    await settle()
+    await settle()
+    // The failed command is not retried on its own: it waits for the user.
+    expect(server.calls.map((call) => call.name)).toEqual(['upsert_product', 'upsert_customer'])
+    expect(await db.outbox.toArray()).toMatchObject([{ rpc: 'upsert_product', status: 'failed', attempts: 1 }])
+  })
+
   it('marks a rejected command as failed and carries on with the next one', async () => {
     server.rpcResults.push({ ok: false, transient: false, message: 'product_name_taken' })
     await upsertProduct(product)

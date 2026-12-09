@@ -71,7 +71,6 @@ export function CustomersLayout() {
                     className={cn(
                       'flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-slate-50',
                       customer.id === selectedId && 'bg-teal-50 hover:bg-teal-50',
-                      !customer.active && 'opacity-70',
                     )}
                   >
                     <span className="min-w-0 flex-1">

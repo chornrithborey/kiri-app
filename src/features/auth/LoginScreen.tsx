@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +10,7 @@ import { Chips } from '@/components/Chips'
 import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { db } from '@/lib/db/schema'
 import { setLanguage, type Language } from '@/lib/i18n'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
@@ -22,6 +24,8 @@ export function LoginScreen() {
   const { t, i18n } = useTranslation()
   const { status, signIn } = useAuth()
   const [failed, setFailed] = useState(false)
+  // The session ended (expired, or offline too long) while changes were still waiting.
+  const unsynced = useLiveQuery(() => db.outbox.count(), []) ?? 0
   const {
     register,
     handleSubmit,
@@ -75,6 +79,11 @@ export function LoginScreen() {
           />
         </Field>
 
+        {unsynced > 0 && (
+          <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            {t('auth.unsyncedOnDevice', { count: unsynced })}
+          </p>
+        )}
         {failed && (
           <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
             {t('auth.failed')}

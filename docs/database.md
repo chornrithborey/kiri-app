@@ -335,6 +335,7 @@ ceil((2 × reorder_level − available) / unit_step) × unit_step     -- unit_st
 |---|---|---|
 | `set_exchange_rate(p_date, p_rate)` | owner | upsert |
 | `create_invoice(p_idempotency_key, p_payload jsonb)` | owner, office, sales | validates lines; converts; KHR rounding; credit check; **creates stock reservations**; assigns number; optional payments |
+| `import_open_invoice(p_idempotency_key, p_payload jsonb)` | owner, office | data import: an unpaid invoice from the previous system as an **opening balance** (`invoices.is_opening`): amount still owed, no lines, no reservations, never on a trip, excluded from report revenue; counts in the customer balance and credit check; takes payments normally |
 | `record_payment(p_idempotency_key, p_invoice_id, p_payments jsonb)` | owner, office, sales | mixed currencies |
 | `void_invoice(p_invoice_id, p_reason)` | owner | only if not on a started trip; releases reservations |
 | `create_delivery(p_idempotency_key, p_payload)` | owner, office | invoices must be unassigned; creates stops & estimate expenses |

@@ -91,15 +91,23 @@ export function InvoicesLayout() {
                     className={cn(
                       'flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-slate-50',
                       invoice.id === selectedId && 'bg-teal-50 hover:bg-teal-50',
-                      invoice.status === 'void' && 'opacity-70',
                     )}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-base font-semibold text-slate-900">
+                        <span
+                          className={cn(
+                            'text-base font-semibold text-slate-900',
+                            // Dimming the whole row made void invoices too pale to read (contrast).
+                            invoice.status === 'void' && 'line-through',
+                          )}
+                        >
                           {invoice.number ?? t('invoices.pendingNumber')}
                         </span>
                         <InvoiceStatusBadge status={invoice.status} />
+                        {invoice.is_opening && (
+                          <span className="text-xs font-medium text-slate-700">{t('invoices.openingBalance')}</span>
+                        )}
                         {invoice.pending && (
                           <span className="text-xs font-medium text-amber-800">{t('sync.pendingTag')}</span>
                         )}

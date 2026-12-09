@@ -105,8 +105,10 @@ select is((select count(*)::int from public.profiles where id in (select id from
 select throws_ok($$ select public.set_exchange_rate(date '2026-01-07', 4100) $$, '42501', 'forbidden',
                  'office cannot set the rate');
 select is((select count(*)::int from public.audit_log), 0, 'office cannot read the audit log');
-update public.profiles set role = 'owner' where id = 'f0000000-0000-4000-8000-000000000002';
-select is(public.auth_role()::text, 'office', 'office cannot change roles');
+-- Profiles change only through save_user (0007); direct updates are closed (0009).
+select throws_ok(
+  $$ update public.profiles set role = 'owner' where id = 'f0000000-0000-4000-8000-000000000002' $$,
+  '42501', null, 'office cannot change roles');
 update public.app_settings set margin_warning_pct = 99;
 select is((select margin_warning_pct from public.app_settings), 12::numeric(5,2),
           'office cannot update settings');

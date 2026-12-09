@@ -41,7 +41,8 @@ test('owner adds a driver who can sign in and be planned; switching access off l
   await add.getByLabel(/Email/).fill(email)
   await add.getByLabel(/First password/).fill(password)
   await add.getByRole('button', { name: 'Create account' }).click()
-  await expect(add.getByText('Another account already uses this email.')).toBeVisible()
+  // The first calls to a freshly started function can take a few seconds.
+  await expect(add.getByText('Another account already uses this email.')).toBeVisible({ timeout: 15_000 })
   await page.keyboard.press('Escape')
 
   // The new driver can be chosen for a delivery.

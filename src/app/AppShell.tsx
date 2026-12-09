@@ -4,10 +4,21 @@ import { Navigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { startRealtime } from '@/lib/db/realtime'
 import { startSync } from '@/lib/db/sync'
+import { protectStorage } from '@/lib/storage'
 import { useIsDesktop } from '@/lib/hooks'
 import { useAuth } from './auth-context'
 import { DesktopShell } from './DesktopShell'
 import { MobileShell } from './MobileShell'
+
+/** Shown while the first screen (or a screen loaded on demand) is being fetched. */
+export function RouteLoading() {
+  const { t } = useTranslation()
+  return (
+    <div role="status" className="flex h-full items-center justify-center text-slate-600">
+      {t('common.loading')}
+    </div>
+  )
+}
 
 /** Gate for signed-in routes. Picks the layout and runs the sync engine while signed in. */
 export function AppShell() {
@@ -18,7 +29,7 @@ export function AppShell() {
   useEffect(() => {
     if (status !== 'signedIn') return
     // Ask the browser not to evict our IndexedDB data (matters most on iOS).
-    void navigator.storage?.persist?.()
+    void protectStorage()
     const stopSync = startSync()
     const stopRealtime = startRealtime()
     return () => {
@@ -27,13 +38,7 @@ export function AppShell() {
     }
   }, [status])
 
-  if (status === 'loading') {
-    return (
-      <div role="status" className="flex h-full items-center justify-center text-slate-600">
-        {t('common.loading')}
-      </div>
-    )
-  }
+  if (status === 'loading') return <RouteLoading />
   if (status === 'signedOut') return <Navigate to="/login" replace />
   if (status === 'inactive') {
     return (

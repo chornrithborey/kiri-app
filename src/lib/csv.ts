@@ -38,3 +38,48 @@ export function downloadCsv(filename: string, rows: readonly (readonly CsvCell[]
   link.remove()
   URL.revokeObjectURL(url)
 }
+
+/**
+ * Read a CSV file as rows of trimmed cells (data import). Handles quoted cells with commas,
+ * line breaks and doubled quotes, a byte-order mark, CRLF or LF, and the separator a
+ * spreadsheet chose: comma, semicolon or tab (taken from the first line). Empty lines are
+ * dropped.
+ */
+export function parseCsv(text: string): string[][] {
+  const source = text.replace(/^\uFEFF/, '')
+  const firstLine = source.split(/\r?\n/, 1)[0] ?? ''
+  const count = (separator: string): number => firstLine.split(separator).length - 1
+  const separator = [',', ';', '\t'].reduce((best, next) => (count(next) > count(best) ? next : best))
+
+  const rows: string[][] = []
+  let row: string[] = []
+  let cellText = ''
+  let quoted = false
+  const endCell = (): void => {
+    row.push(cellText.trim())
+    cellText = ''
+  }
+  const endRow = (): void => {
+    endCell()
+    if (row.some((value) => value !== '')) rows.push(row)
+    row = []
+  }
+
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i]
+    if (quoted) {
+      if (char !== '"') cellText += char
+      else if (source[i + 1] === '"') {
+        cellText += '"'
+        i += 1
+      } else quoted = false
+    } else if (char === '"' && cellText.trim() === '') {
+      cellText = ''
+      quoted = true
+    } else if (char === separator) endCell()
+    else if (char === '\n') endRow()
+    else if (char !== '\r') cellText += char
+  }
+  endRow()
+  return rows
+}

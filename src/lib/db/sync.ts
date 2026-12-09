@@ -156,6 +156,7 @@ const mapInvoice = (r: Row): LocalInvoice => ({
   paid_minor: num(r.paid_minor),
   balance_minor: num(r.balance_minor),
   balance_base_cents: num(r.balance_base_cents),
+  is_opening: bool(r.is_opening),
 })
 
 const mapInvoiceLine = (r: Row): LocalInvoiceLine => ({
@@ -391,7 +392,7 @@ const PULLS: PullSpec<unknown>[] = [
     columns:
       'id,number,customer_id,invoice_date,terms,due_date,currency,fx_rate,subtotal_minor,' +
       'discount_minor,rounding_minor,total_minor,total_base_cents,status,over_credit_limit,note,' +
-      'void_reason,created_by,created_at,updated_at,paid_minor,balance_minor,balance_base_cents',
+      'void_reason,created_by,created_at,updated_at,paid_minor,balance_minor,balance_base_cents,is_opening',
     cursorColumn: 'updated_at',
     idColumn: 'id',
     save: (rows) => db.invoices.bulkPut(rows),
@@ -657,6 +658,17 @@ async function runSync(remote: Remote): Promise<void> {
   setState({ status: 'idle', lastSyncedAt: Date.now(), lastError: null })
 }
 
+/**
+ * Two tabs (or the installed app next to a browser tab) share one outbox. Only one of them
+ * pushes at a time, so a command is never sent twice at the same moment. The server would
+ * answer the second call with the result of the first, but there is no reason to race.
+ */
+function acrossTabs(task: () => Promise<void>): Promise<void> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (!locks) return task()
+  return locks.request('kiri-sync', task)
+}
+
 /** Push the outbox, then pull changes. Safe to call at any time; calls are coalesced. */
 export function syncNow(remote: Remote = supabaseRemote): Promise<void> {
   if (running) {
@@ -667,7 +679,7 @@ export function syncNow(remote: Remote = supabaseRemote): Promise<void> {
     try {
       do {
         rerun = false
-        await runSync(remote)
+        await acrossTabs(() => runSync(remote))
       } while (rerun)
     } catch (cause) {
       setState({ status: 'error', lastError: String(cause) })

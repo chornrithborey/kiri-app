@@ -5,24 +5,21 @@ import { CustomersLayout } from '@/features/customers/CustomersLayout'
 import { DeliveriesLayout } from '@/features/deliveries/DeliveriesLayout'
 import { PlanDeliveryScreen } from '@/features/deliveries/PlanDeliveryScreen'
 import { TripDetailScreen } from '@/features/deliveries/TripDetailScreen'
-import { ExpensesScreen } from '@/features/expenses/ExpensesScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { InvoiceDetailScreen } from '@/features/invoices/InvoiceDetailScreen'
-import { InvoicePrintScreen } from '@/features/invoices/InvoicePrintScreen'
 import { InvoicesLayout } from '@/features/invoices/InvoicesLayout'
 import { NewInvoiceScreen } from '@/features/invoices/NewInvoiceScreen'
 import { ProductScreen } from '@/features/products/ProductScreen'
 import { ProductsLayout } from '@/features/products/ProductsLayout'
-import { PurchaseOrderDetailScreen } from '@/features/purchasing/PurchaseOrderDetailScreen'
-import { PurchaseOrderFormScreen } from '@/features/purchasing/PurchaseOrderFormScreen'
-import { PurchasingLayout } from '@/features/purchasing/PurchasingLayout'
-import { ReceiveGoodsScreen } from '@/features/purchasing/ReceiveGoodsScreen'
-import { ReportsScreen } from '@/features/reports/ReportsScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
-import { TrucksScreen } from '@/features/settings/TrucksScreen'
-import { UsersScreen } from '@/features/settings/UsersScreen'
-import { AppShell } from './AppShell'
+import { AppShell, RouteLoading } from './AppShell'
 import { PickerPlayground } from './PickerPlayground'
+
+// Field screens (home, invoices, deliveries, stock, customers) ship in the first download.
+// Office screens load when first opened, which keeps the start fast on slow phones; the
+// service worker precaches every chunk, so they open offline too.
+const purchasing = () => import('@/features/purchasing')
+const settingsExtras = () => import('@/features/settings/extras')
 
 // Same routes for phone and desktop; only the shell differs (docs/architecture.md §3.1).
 export const router = createBrowserRouter([
@@ -30,6 +27,7 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
+    hydrateFallbackElement: <RouteLoading />,
     children: [
       { index: true, element: <HomeScreen /> },
       {
@@ -49,10 +47,15 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'settings', element: <SettingsScreen /> },
-      { path: 'settings/trucks', element: <TrucksScreen /> },
-      { path: 'settings/users', element: <UsersScreen /> },
+      { path: 'settings/trucks', lazy: async () => ({ Component: (await settingsExtras()).TrucksScreen }) },
+      { path: 'settings/users', lazy: async () => ({ Component: (await settingsExtras()).UsersScreen }) },
+      { path: 'settings/activity', lazy: async () => ({ Component: (await settingsExtras()).AuditLogScreen }) },
+      { path: 'settings/import', lazy: async () => ({ Component: (await settingsExtras()).ImportScreen }) },
       { path: 'invoices/new', element: <NewInvoiceScreen /> },
-      { path: 'invoices/:id/print', element: <InvoicePrintScreen /> },
+      {
+        path: 'invoices/:id/print',
+        lazy: async () => ({ Component: (await import('@/features/invoices/InvoicePrintScreen')).InvoicePrintScreen }),
+      },
       {
         path: 'invoices',
         element: <InvoicesLayout />,
@@ -64,15 +67,23 @@ export const router = createBrowserRouter([
         element: <DeliveriesLayout />,
         children: [{ path: ':id', element: <TripDetailScreen /> }],
       },
-      { path: 'expenses', element: <ExpensesScreen /> },
-      { path: 'reports', element: <ReportsScreen /> },
-      { path: 'purchasing/new', element: <PurchaseOrderFormScreen /> },
-      { path: 'purchasing/:id/edit', element: <PurchaseOrderFormScreen /> },
-      { path: 'purchasing/:id/receive', element: <ReceiveGoodsScreen /> },
+      {
+        path: 'expenses',
+        lazy: async () => ({ Component: (await import('@/features/expenses/ExpensesScreen')).ExpensesScreen }),
+      },
+      {
+        path: 'reports',
+        lazy: async () => ({ Component: (await import('@/features/reports/ReportsScreen')).ReportsScreen }),
+      },
+      { path: 'purchasing/new', lazy: async () => ({ Component: (await purchasing()).PurchaseOrderFormScreen }) },
+      { path: 'purchasing/:id/edit', lazy: async () => ({ Component: (await purchasing()).PurchaseOrderFormScreen }) },
+      { path: 'purchasing/:id/receive', lazy: async () => ({ Component: (await purchasing()).ReceiveGoodsScreen }) },
       {
         path: 'purchasing',
-        element: <PurchasingLayout />,
-        children: [{ path: ':id', element: <PurchaseOrderDetailScreen /> }],
+        lazy: async () => ({ Component: (await purchasing()).PurchasingLayout }),
+        children: [
+          { path: ':id', lazy: async () => ({ Component: (await purchasing()).PurchaseOrderDetailScreen }) },
+        ],
       },
       { path: 'trips', element: <Navigate to="/deliveries" replace /> },
       ...(import.meta.env.DEV ? [{ path: 'dev/pickers', element: <PickerPlayground /> }] : []),

@@ -1,5 +1,5 @@
 import { Check, ChevronsRight } from 'lucide-react'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { cn } from '@/lib/utils'
 
 interface SlideToConfirmProps {
@@ -16,7 +16,8 @@ const THRESHOLD = 0.9 // FR-I9: drag past ~90%
 /**
  * Slide left → right to confirm (FR-I9). Releasing early snaps back. Pointer events with
  * capture, so the drag keeps tracking outside the knob. Keyboard alternative: Enter (or
- * Space) on the focused slider.
+ * Space) on the focused slider. Screen readers (TalkBack, VoiceOver) activate it with a
+ * double tap, which arrives as a click without a pointer; a real tap never confirms.
  */
 export function SlideToConfirm({ label, onConfirm, disabled = false, className }: SlideToConfirmProps) {
   const track = useRef<HTMLDivElement>(null)
@@ -71,6 +72,10 @@ export function SlideToConfirm({ label, onConfirm, disabled = false, className }
     }
   }
 
+  const onClick = (event: MouseEvent<HTMLDivElement>): void => {
+    if (event.detail === 0) confirm() // synthesised by assistive technology, not a tap
+  }
+
   return (
     <div
       ref={track}
@@ -105,6 +110,7 @@ export function SlideToConfirm({ label, onConfirm, disabled = false, className }
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
+        onClick={onClick}
         className={cn(
           'relative flex items-center justify-center rounded-full bg-teal-700 text-white shadow-md',
           'touch-none cursor-grab active:cursor-grabbing',

@@ -243,6 +243,86 @@ export async function createInvoice(input: InvoiceInput, { createdBy }: CreateIn
 }
 
 // ---------------------------------------------------------------------------
+// import_open_invoice (data import) — owner, office
+// ---------------------------------------------------------------------------
+export const openInvoiceInputSchema = z.object({
+  id: z.uuid(),
+  customer_id: z.uuid(),
+  invoice_date: z.iso.date(),
+  /** Null: due on the invoice date. */
+  due_date: z.iso.date().nullable(),
+  currency,
+  /** What the customer still owes, in the invoice currency. */
+  amount_minor: z.number().int().positive(),
+  /** The invoice number in the previous system. */
+  reference: z.string().trim().min(1).max(120).nullable(),
+})
+export type OpenInvoiceInput = z.infer<typeof openInvoiceInputSchema>
+
+/**
+ * Bring in an unpaid invoice from the previous system as an opening balance: no lines, no
+ * stock, never delivered, not a sale in the reports. It takes payments like any invoice.
+ */
+export async function importOpenInvoice(input: OpenInvoiceInput, { createdBy }: CreateInvoiceOptions): Promise<string> {
+  const payload = openInvoiceInputSchema.parse(input)
+  const key = newId()
+  const now = new Date().toISOString()
+
+  const { khrRoundingStep: step } = await readSettings()
+  if (payload.currency === 'KHR' && payload.amount_minor % step !== 0) throw new Error('khr_amount_step')
+  if (payload.invoice_date > businessToday()) throw new Error('invalid_date')
+  if (payload.due_date != null && payload.due_date < payload.invoice_date) throw new Error('invalid_date')
+  // The rate in force on the invoice date; when the app has no rate that old, today's.
+  const rate = (await rateOn(payload.invoice_date)) ?? (await rateOn())
+  if (rate == null) throw new Error('no_exchange_rate')
+
+  await db.transaction('rw', [db.invoices, db.customers, db.outbox], async () => {
+    const customer = await db.customers.get(payload.customer_id)
+    if (!customer) throw new Error('customer_not_found')
+
+    const invoice: LocalInvoice = {
+      id: payload.id,
+      number: null, // assigned by the server only
+      customer_id: payload.customer_id,
+      invoice_date: payload.invoice_date,
+      terms: 'on_receipt',
+      due_date: payload.due_date ?? payload.invoice_date,
+      currency: payload.currency,
+      fx_rate: rate,
+      subtotal_minor: payload.amount_minor,
+      discount_minor: 0,
+      rounding_minor: 0,
+      total_minor: payload.amount_minor,
+      total_base_cents: toBaseCents(payload.amount_minor, payload.currency, rate),
+      status: 'unpaid',
+      over_credit_limit: false,
+      note: payload.reference,
+      void_reason: null,
+      created_by: createdBy,
+      created_at: now,
+      updated_at: now,
+      paid_minor: 0,
+      balance_minor: payload.amount_minor,
+      balance_base_cents: toBaseCents(payload.amount_minor, payload.currency, rate),
+      is_opening: true,
+      pending: 1,
+    }
+    await db.invoices.add(invoice)
+    await enqueue({
+      id: key,
+      rpc: 'import_open_invoice',
+      args: { p_idempotency_key: key, p_payload: payload },
+      table: 'invoices',
+      rowId: payload.id,
+      created: true,
+      label: customer.name,
+    })
+  })
+  void syncNow()
+  return payload.id
+}
+
+// ---------------------------------------------------------------------------
 // record_payment (FR-I13) — owner, office, sales (own invoices)
 // ---------------------------------------------------------------------------
 export const recordPaymentSchema = z.object({

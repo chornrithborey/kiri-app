@@ -160,6 +160,11 @@ export interface LocalInvoice {
   balance_minor: number
   /** USD cents; never negative. */
   balance_base_cents: number
+  /**
+   * An unpaid invoice brought over from the previous system: a balance without lines. It is
+   * never delivered and is not a sale in the reports.
+   */
+  is_opening?: boolean
   pending?: 1
 }
 
@@ -402,6 +407,7 @@ export type RpcName =
   | 'upsert_customer'
   | 'set_exchange_rate'
   | 'create_invoice'
+  | 'import_open_invoice'
   | 'record_payment'
   | 'void_invoice'
   | 'create_delivery'

@@ -91,12 +91,17 @@ export async function deliveryOfInvoice(invoiceId: string): Promise<LocalDeliver
   return (await db.deliveries.get(line.delivery_id)) ?? null
 }
 
-/** Invoices not yet on a truck (FR-D2): saved, not void, no active trip. Oldest first. */
+/**
+ * Invoices not yet on a truck (FR-D2): saved, not void, no active trip. Oldest first.
+ * Opening balances from the previous system have nothing to deliver.
+ */
 export async function waitingInvoices(): Promise<LocalInvoice[]> {
   const riding = new Set(
     (await db.tripLines.filter((line) => line.active).toArray()).map((line) => line.invoice_id),
   )
-  const invoices = await db.invoices.filter((i) => i.status !== 'void' && !riding.has(i.id)).toArray()
+  const invoices = await db.invoices
+    .filter((i) => i.status !== 'void' && !i.is_opening && !riding.has(i.id))
+    .toArray()
   return invoices.sort(
     (a, b) => a.invoice_date.localeCompare(b.invoice_date) || a.created_at.localeCompare(b.created_at),
   )

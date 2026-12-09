@@ -53,7 +53,9 @@
     "passwordRequired": "Enter your password",
     "notConfigured": "Supabase is not configured. Copy .env.example to .env.local and fill it in.",
     "inactiveTitle": "Account switched off",
-    "inactiveBody": "Ask the owner to turn your account back on."
+    "inactiveBody": "Ask the owner to turn your account back on.",
+    "unsyncedOnDevice_one": "{{count}} change on this device is not synced yet. Sign in with the same account to send it; another account would delete it.",
+    "unsyncedOnDevice_other": "{{count}} changes on this device are not synced yet. Sign in with the same account to send them; another account would delete them."
   },
   "home": {
     "title": "Home",
@@ -273,6 +275,121 @@
       "generic": "Something went wrong. Try again."
     }
   },
+  "audit": {
+    "title": "Activity log",
+    "linkHint": "Who changed what, and when",
+    "notAllowed": "Only the owner can see the activity log.",
+    "filter": "Show",
+    "group": {
+      "all": "All",
+      "sales": "Sales",
+      "stock": "Stock",
+      "deliveries": "Deliveries",
+      "purchasing": "Purchasing",
+      "settings": "Settings & users"
+    },
+    "action": {
+      "insert": "Added",
+      "update": "Changed",
+      "delete": "Removed"
+    },
+    "table": {
+      "invoices": "Invoice",
+      "invoice_lines": "Invoice line",
+      "payments": "Payment",
+      "customers": "Customer",
+      "products": "Product",
+      "stock_movements": "Stock movement",
+      "deliveries": "Delivery",
+      "delivery_invoices": "Order on a trip",
+      "delivery_stops": "Drop-off",
+      "expenses": "Expense",
+      "trucks": "Truck",
+      "purchase_orders": "Purchase order",
+      "po_lines": "Purchase order line",
+      "po_landed_costs": "Landed cost",
+      "goods_receipts": "Goods receipt",
+      "receipt_lines": "Receipt line",
+      "supplier_payments": "Supplier payment",
+      "suppliers": "Supplier",
+      "app_settings": "Settings",
+      "exchange_rates": "Exchange rate",
+      "profiles": "User"
+    },
+    "changed": "Changed: {{fields}}",
+    "details": "Details",
+    "system": "System",
+    "unknownUser": "Unknown user",
+    "empty": "Nothing recorded here yet.",
+    "more": "Show older",
+    "error": {
+      "forbidden": "You are not allowed to see the activity log.",
+      "offline": "No connection. The activity log needs the internet.",
+      "generic": "The activity log could not be loaded. Try again."
+    }
+  },
+  "import": {
+    "title": "Import data",
+    "linkHint": "Products, customers and unpaid invoices from a file",
+    "notAllowed": "Only the owner and the office can import data.",
+    "what": "What to import",
+    "kind": {
+      "products": "Products & stock",
+      "customers": "Customers",
+      "openInvoices": "Unpaid invoices"
+    },
+    "about": {
+      "products": "Adds new products with their selling price, load weight and opening stock. Products that already exist are left alone; change their stock with a stock adjustment.",
+      "customers": "Adds new customers with their province and credit limit. Customers that already exist are left alone.",
+      "openInvoices": "Adds what customers still owe from before this app as opening balances. Import the customers first. An opening balance takes payments like any invoice, but it has no items, is never delivered and is not counted as a sale in the reports."
+    },
+    "columns": "Columns",
+    "fileHint": "Use a CSV file with these column names in the first row. In Excel, save as “CSV UTF-8”. Dates are written 2026-11-20 or 20/11/2026.",
+    "template": "Download a template",
+    "choose": "Choose a CSV file",
+    "unreadable": "This file could not be read, or it has no rows. Save it as CSV and try again.",
+    "report": "Check report",
+    "missingColumns": "The file has no column named: {{columns}}. Nothing was imported.",
+    "ready_one": "{{count}} row is ready",
+    "ready_other": "{{count}} rows are ready",
+    "problems_one": "{{count}} row has a problem",
+    "problems_other": "{{count}} rows have problems",
+    "problemList": "Rows with problems",
+    "problemsHint": "Rows with problems are not imported. Fix them in the file and import the file again; rows already imported are skipped.",
+    "line": "Line {{line}}",
+    "run_one": "Import {{count}} row",
+    "run_other": "Import {{count}} rows",
+    "saving": "Saving {{done}} of {{total}}…",
+    "done_one": "{{count}} row saved on this device.",
+    "done_other": "{{count}} rows saved on this device.",
+    "notSaved_one": "{{count}} row could not be saved.",
+    "notSaved_other": "{{count}} rows could not be saved.",
+    "syncing_one": "Sending to the server: {{count}} left.",
+    "syncing_other": "Sending to the server: {{count}} left.",
+    "synced": "Everything is on the server.",
+    "refused_one": "The server refused {{count}} row.",
+    "refused_other": "The server refused {{count}} rows.",
+    "seeSync": "See why in Settings",
+    "issue": {
+      "required": "is empty",
+      "too_long": "is too long",
+      "invalid": "is not valid",
+      "invalid_number": "is not a valid number",
+      "already_exists": "is already in the app",
+      "duplicate_in_file": "appears twice in the file",
+      "unknown_category": "must be one of: cement, aggregates, steel, masonry, roofing, other",
+      "unknown_unit": "must be one of: bag, m3, ton, kg, pc, sheet, roll, lot",
+      "weight_required": "must be more than 0",
+      "unknown_province": "is not a province code or name",
+      "customer_not_found": "is not a customer in the app",
+      "customer_ambiguous": "matches more than one customer",
+      "invalid_date": "is not a date",
+      "date_in_future": "is in the future",
+      "due_before_date": "is before the invoice date",
+      "unknown_currency": "must be USD or KHR",
+      "khr_amount_step": "must be in steps of ៛100"
+    }
+  },
   "settings": {
     "business": "Business",
     "title": "Settings",
@@ -323,8 +440,12 @@
       "cancel_purchase_order": "Cancel purchase order",
       "receive_goods": "Goods received",
       "pay_supplier": "Supplier payment",
-      "add_overhead_expense": "Overhead expense"
-    }
+      "add_overhead_expense": "Overhead expense",
+      "import_open_invoice": "Opening balance"
+    },
+    "stale": "Some changes have been waiting since {{date}}. They exist only on this device: connect to the internet and tap “Sync now”.",
+    "storageProtected": "This browser keeps unsynced work safe on this device.",
+    "storageUnprotected": "This browser may clear unsynced work if the app is not opened for several days. Add the app to the home screen and sync every day."
   },
   "validation": {
     "required": "Required",
@@ -393,7 +514,8 @@
     "supplier_not_found": "The supplier no longer exists or is inactive.",
     "invalid_landed": "Landed costs need goods with a price to be spread over.",
     "payment_needs_send": "A payment can only be recorded when the order is sent.",
-    "nothing_received": "Enter what arrived."
+    "nothing_received": "Enter what arrived.",
+    "opening_invoice_not_deliverable": "An opening balance has nothing to deliver."
   },
   "terms": {
     "on_receipt": "Due on receipt",
@@ -480,7 +602,9 @@
     "delivery": "Delivery",
     "waitingForTruck": "Waiting for a truck",
     "tripShare": "Share of trip costs",
-    "profitAfterTrip": "Profit after trip costs"
+    "profitAfterTrip": "Profit after trip costs",
+    "openingBalance": "Opening balance",
+    "openingHint": "Owed from before this app. No items, no delivery; not counted as a sale."
   },
   "rate": {
     "title": "Today's exchange rate",

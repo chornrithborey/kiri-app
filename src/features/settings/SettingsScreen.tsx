@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Truck, UsersRound } from 'lucide-react'
+import { ChevronRight, FileUp, History, Truck, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -10,8 +10,10 @@ import { Button } from '@/components/ui/button'
 import { discardCommand, retryCommand } from '@/lib/db/outbox'
 import { db, type ShortAction } from '@/lib/db/schema'
 import { syncNow } from '@/lib/db/sync'
-import { useIsDesktop, useSettings, useSyncState } from '@/lib/hooks'
+import { formatDate, businessToday } from '@/lib/dates'
+import { useIsDesktop, useSettings, useStorageProtection, useSyncState } from '@/lib/hooks'
 import { setLanguage, type Language } from '@/lib/i18n'
+import { STALE_PENDING_MS } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { useInstallPrompt } from './useInstallPrompt'
 
@@ -46,6 +48,11 @@ export function SettingsScreen() {
   const install = useInstallPrompt()
 
   const pending = outbox.filter((entry) => entry.status === 'pending')
+  const storage = useStorageProtection()
+  // Work that has waited a day exists only on this device: say so (storage can be cleared).
+  const [openedAt] = useState(() => Date.now())
+  const oldest = pending[0]?.createdAt
+  const stale = oldest != null && openedAt - oldest > STALE_PENDING_MS
   const failed = outbox.filter((entry) => entry.status === 'failed')
 
   const statusText =
@@ -111,6 +118,24 @@ export function SettingsScreen() {
               </Link>
             )}
             {isOwner && (
+              <Link to="/settings/activity" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl text-left">
+                <History aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-medium text-slate-900">{t('audit.title')}</span>
+                  <span className="block text-sm text-slate-600">{t('audit.linkHint')}</span>
+                </span>
+                <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
+              </Link>
+            )}
+            <Link to="/settings/import" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl text-left">
+              <FileUp aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-medium text-slate-900">{t('import.title')}</span>
+                <span className="block text-sm text-slate-600">{t('import.linkHint')}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
+            </Link>
+            {isOwner && (
               <div className="mt-4 border-t border-slate-100 pt-4">
                 <p className="mb-1.5 text-base font-medium text-slate-900">{t('settings.shortDelivery')}</p>
                 <Chips<ShortAction>
@@ -139,6 +164,15 @@ export function SettingsScreen() {
             {statusText}
           </p>
           <p className="mt-1 text-sm text-slate-600">{t('sync.pendingCount', { count: pending.length })}</p>
+          {stale && oldest != null && (
+            <p role="alert" className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              {t('sync.stale', { date: formatDate(businessToday(new Date(oldest)), i18n.language) })}
+            </p>
+          )}
+          {storage === 'unprotected' && (
+            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t('sync.storageUnprotected')}</p>
+          )}
+          {storage === 'protected' && <p className="mt-1 text-sm text-slate-600">{t('sync.storageProtected')}</p>}
 
           {failed.length > 0 && (
             <div className="mt-3">

@@ -61,7 +61,7 @@ export function ProductList({ products, selectedId, showCosts }: ProductListProp
             <li key={product.id}>
               <Link
                 to={`/stock/${product.id}`}
-                className={cn('flex min-h-16 items-center gap-3 px-4 py-3', !product.active && 'opacity-70')}
+                className="flex min-h-16 items-center gap-3 px-4 py-3"
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">

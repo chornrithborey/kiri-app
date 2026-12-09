@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { businessToday } from './dates'
 import { db, SETTINGS_KEY, type LocalSettings } from './db/schema'
 import { parseSettings } from './db/settings'
 import { getSyncState, subscribeSync, type SyncState } from './db/sync'
 import { presetPeriod, type Period, type PeriodPreset } from './periods'
+import { protectStorage, type StorageProtection } from './storage'
 
 const DESKTOP_QUERY = '(min-width: 769px)'
 
@@ -65,4 +66,19 @@ export function usePeriodChoice(
   initial: Exclude<PeriodPreset, 'custom'> = 'this_week',
 ): [PeriodChoice, (choice: PeriodChoice) => void] {
   return useState<PeriodChoice>(() => ({ preset: initial, period: presetPeriod(initial) }))
+}
+
+/** Whether the browser promised to keep this device's unsynced work (see lib/storage.ts). */
+export function useStorageProtection(): StorageProtection {
+  const [protection, setProtection] = useState<StorageProtection>('unknown')
+  useEffect(() => {
+    let live = true
+    void protectStorage().then((value) => {
+      if (live) setProtection(value)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+  return protection
 }

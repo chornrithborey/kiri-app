@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor": number,"due_date": string,"fx_rate": number,"id": string,"invoice_date": string,"note": string | null,"number": string,"over_credit_limit": boolean,"rounding_minor": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms": Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor": number,"due_date": string,"fx_rate": number,"id": string,"invoice_date": string,"is_opening": boolean,"note": string | null,"number": string,"over_credit_limit": boolean,"rounding_minor": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms": Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor"?: number,"due_date": string,"fx_rate": number,"id"?: string,"invoice_date"?: string,"note"?: string | null,"number": string,"over_credit_limit"?: boolean,"rounding_minor"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms"?: Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor"?: number,"due_date": string,"fx_rate": number,"id"?: string,"invoice_date"?: string,"is_opening"?: boolean,"note"?: string | null,"number": string,"over_credit_limit"?: boolean,"rounding_minor"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms"?: Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"customer_id"?: string,"discount_minor"?: number,"due_date"?: string,"fx_rate"?: number,"id"?: string,"invoice_date"?: string,"note"?: string | null,"number"?: string,"over_credit_limit"?: boolean,"rounding_minor"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal_minor"?: number,"terms"?: Database["public"]['Enums']["payment_terms"],"total_base_cents"?: number,"total_minor"?: number,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"currency"?: Database["public"]['Enums']["currency_code"],"customer_id"?: string,"discount_minor"?: number,"due_date"?: string,"fx_rate"?: number,"id"?: string,"invoice_date"?: string,"is_opening"?: boolean,"note"?: string | null,"number"?: string,"over_credit_limit"?: boolean,"rounding_minor"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal_minor"?: number,"terms"?: Database["public"]['Enums']["payment_terms"],"total_base_cents"?: number,"total_minor"?: number,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -994,7 +994,7 @@ isOneToOne: false
                   ]
                 },"invoice_summaries": {
                   Row: {
-                    "balance_base_cents": number | null,"balance_minor": number | null,"created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor": number,"due_date": string,"fx_rate": number,"id": string,"invoice_date": string,"note": string | null,"number": string,"over_credit_limit": boolean,"paid_minor": number | null,"rounding_minor": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms": Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at": string,"void_reason": string | null
+                    "balance_base_cents": number | null,"balance_minor": number | null,"created_at": string,"created_by": string | null,"currency": Database["public"]['Enums']["currency_code"],"customer_id": string,"discount_minor": number,"due_date": string,"fx_rate": number,"id": string,"invoice_date": string,"is_opening": boolean,"note": string | null,"number": string,"over_credit_limit": boolean,"paid_minor": number | null,"rounding_minor": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal_minor": number,"terms": Database["public"]['Enums']["payment_terms"],"total_base_cents": number,"total_minor": number,"updated_at": string,"void_reason": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1195,6 +1195,9 @@ isOneToOne: false
                            },
 "has_role":
 { Args: { "p_roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
+                           },
+"import_open_invoice":
+{ Args: { "p_idempotency_key": string,"p_payload": Json }; Returns: Json
                            },
 "invoice_status_for":
 { Args: { "p_paid_minor": number,"p_total_minor": number }; Returns: Database["public"]['Enums']["invoice_status"]

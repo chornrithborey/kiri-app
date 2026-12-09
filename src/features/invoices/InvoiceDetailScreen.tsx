@@ -107,7 +107,15 @@ export function InvoiceDetailScreen() {
               <DeliveryStatusBadge status={trip.delivery.status} />
             </p>
           ) : (
-            !isVoid && trip === null && <p className="mt-2 text-sm text-slate-600">{t('invoices.waitingForTruck')}</p>
+            !isVoid &&
+            !invoice.is_opening &&
+            trip === null && <p className="mt-2 text-sm text-slate-600">{t('invoices.waitingForTruck')}</p>
+          )}
+          {invoice.is_opening && (
+            <p className="mt-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
+              <span className="font-semibold">{t('invoices.openingBalance')}</span>
+              <span className="block">{t('invoices.openingHint')}</span>
+            </p>
           )}
           {isVoid && invoice.void_reason && (
             <p className="mt-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
@@ -120,7 +128,9 @@ export function InvoiceDetailScreen() {
         </section>
 
         <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">{t('invoices.items')}</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            {invoice.is_opening ? t('invoices.openingBalance') : t('invoices.items')}
+          </h2>
           <ul className="mt-1 divide-y divide-slate-100">
             {lines.map((line: LocalInvoiceLine, index) => {
               const product = products[index]
