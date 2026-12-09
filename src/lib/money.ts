@@ -119,6 +119,23 @@ export function formatMoney(money: Money): string {
   return `${sign}$${groupThousands(String(dollars))}.${cents}`
 }
 
+/**
+ * Short USD for chart axes and labels, where cents do not matter: `$0`, `$850`, `$1.5K`,
+ * `$12K`, `$1.2M`. Display only; never parse it back.
+ */
+export function formatUsdCompact(cents: number): string {
+  assertInt(cents, 'cents')
+  const sign = cents < 0 ? '-' : ''
+  const dollars = Math.round(Math.abs(cents) / 100)
+  const short = (value: number, unit: string): string => {
+    const tenths = Math.round(value * 10) / 10
+    return `${tenths >= 100 ? Math.round(tenths) : tenths}${unit}`
+  }
+  if (dollars < 1000) return `${sign}$${dollars}`
+  if (dollars < 999_950) return `${sign}$${short(dollars / 1000, 'K')}`
+  return `${sign}$${short(dollars / 1_000_000, 'M')}`
+}
+
 /** `≈ $615.21` – the other-currency equivalent of an amount. */
 export function formatEquivalent(money: Money, rate: number): string {
   const other: Currency = money.currency === 'USD' ? 'KHR' : 'USD'

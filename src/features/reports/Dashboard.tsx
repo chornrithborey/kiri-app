@@ -31,7 +31,7 @@ function Tile({ label, value, detail, negative }: { label: string; value: string
 
 /**
  * Dashboard (FR-R1) for owner and office: revenue, cost of materials, expenses and net
- * profit for a period (default this week), how revenue splits, expenses by type, money to
+ * profit for a period (default today), how revenue splits, expenses by type, money to
  * collect and to pay, and recent deliveries. Figures come from the server; the rest is local.
  */
 export function Dashboard() {

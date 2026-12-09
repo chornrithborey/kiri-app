@@ -638,6 +638,7 @@
   },
   "period": {
     "label": "Period",
+    "today": "Today",
     "this_week": "This week",
     "last_week": "Last week",
     "this_month": "This month",
@@ -729,7 +730,32 @@
     "byType": "Expenses by type",
     "toCollect": "Money to collect",
     "owedSuppliers": "Owed to suppliers",
-    "recentDeliveries": "Recent deliveries"
+    "recentDeliveries": "Recent deliveries",
+    "trends": {
+      "title": "Trends",
+      "grain": "Show trend by",
+      "day": "Daily",
+      "week": "Weekly",
+      "window": {
+        "day": "Last 30 days",
+        "week": "Last 12 weeks"
+      },
+      "chartLabel": {
+        "day": "Revenue and net profit per day, last 30 days. Use the left and right arrow keys to pick a day.",
+        "week": "Revenue and net profit per week, last 12 weeks. Use the left and right arrow keys to pick a week."
+      },
+      "weekRange": "{{from}} – {{to}}",
+      "showTable": "Show as table",
+      "empty": "No sales or expenses in this time.",
+      "tableCaption": {
+        "day": "Revenue, costs and net profit per day, last 30 days",
+        "week": "Revenue, costs and net profit per week, last 12 weeks"
+      },
+      "column": {
+        "day": "Day",
+        "week": "Week"
+      }
+    }
   },
   "deliveries": {
     "title": "Deliveries",

@@ -35,3 +35,13 @@ export function formatDate(date: string, locale: string): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)))
 }
+
+/** "7 Dec" style date for chart axes, where the year is clear from the context. */
+export function formatDayMonth(date: string, locale: string): string {
+  const [y = 1970, m = 1, d = 1] = date.slice(0, 10).split('-').map(Number)
+  return new Intl.DateTimeFormat(locale === 'km' ? 'km-KH' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)))
+}

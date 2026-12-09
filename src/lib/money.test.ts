@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatUsdCompact,
   amountToSettle,
   convertMoney,
   convertUnitPrice,
@@ -261,5 +262,27 @@ describe('costOfGoodsCents', () => {
     expect(costOfGoodsCents([{ qty: 2.5, unitCostUsd: 9.5 }, { qty: 3, unitCostUsd: 4.7 }])).toBe(3785)
     expect(costOfGoodsCents([{ qty: 1, unitCostUsd: 0.0625 }, { qty: 1, unitCostUsd: 0.0625 }])).toBe(13) // 12.5 → 13
     expect(costOfGoodsCents([])).toBe(0)
+  })
+})
+
+describe('formatUsdCompact (chart axes)', () => {
+  it.each([
+    [0, '$0'],
+    [85_000, '$850'],
+    [99_900, '$999'],
+    [100_000, '$1K'],
+    [150_000, '$1.5K'],
+    [1_234_567, '$12.3K'],
+    [25_000_000, '$250K'],
+    [99_996_000, '$1M'],
+    [120_000_000, '$1.2M'],
+    [-50_000, '-$500'],
+    [-250_000, '-$2.5K'],
+  ])('%i cents → %s', (cents, text) => {
+    expect(formatUsdCompact(cents)).toBe(text)
+  })
+
+  it('rejects non-integer amounts', () => {
+    expect(() => formatUsdCompact(1.5)).toThrow()
   })
 })

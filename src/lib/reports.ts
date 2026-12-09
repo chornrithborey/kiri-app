@@ -1,5 +1,6 @@
 import { profitMarginBps } from './money'
-import type { Period } from './periods'
+import { addDays, businessToday } from './dates'
+import { weekStart, type Period } from './periods'
 import { supabase } from './supabase'
 
 // Profit reports (FR-R1..R4). All figures are USD cents, aggregated on the server
@@ -134,18 +135,61 @@ const fail = (error: { code?: string | null }): never => {
   throw new ReportError(error.code === '42501' ? 'forbidden' : !error.code ? 'offline' : 'generic')
 }
 
-export async function fetchPnl(period: Period): Promise<PnlTotals> {
+/** One row of pnl_daily: everything that counts on that business date. */
+export interface PnlDay extends PnlDailyRow {
+  day: string
+}
+
+/** The pnl_daily rows of a period; days without sales or expenses are absent. */
+export async function fetchPnlDays(period: Period): Promise<PnlDay[]> {
   const { data, error } = await supabase
     .from('pnl_daily')
     .select(
-      'invoices,revenue_base_cents,cogs_base_cents,fuel_base_cents,loading_base_cents,' +
+      'day,invoices,revenue_base_cents,cogs_base_cents,fuel_base_cents,loading_base_cents,' +
         'unloading_base_cents,other_trip_base_cents,overhead_base_cents',
     )
     .gte('day', period.from)
     .lte('day', period.to)
-    .returns<PnlDailyRow[]>()
+    .order('day')
+    .returns<PnlDay[]>()
   if (error) return fail(error)
-  return sumPnl(data ?? [])
+  return data ?? []
+}
+
+export async function fetchPnl(period: Period): Promise<PnlTotals> {
+  return sumPnl(await fetchPnlDays(period))
+}
+
+// Trends (dashboard): the same P&L per day or per week, for a fixed window ending today.
+export type TrendGrain = 'day' | 'week'
+export const TREND_DAYS = 30
+export const TREND_WEEKS = 12
+
+export interface TrendBucket {
+  /** First day, inclusive. */
+  from: string
+  /** Last day, inclusive. A week runs Monday to Sunday, so this week's may be in the future. */
+  to: string
+  pnl: PnlStatement
+}
+
+/** The last 30 days up to today, or the last 12 whole weeks (Monday–Sunday) including this one. */
+export function trendWindow(grain: TrendGrain, today: string = businessToday()): Period {
+  if (grain === 'day') return { from: addDays(today, -(TREND_DAYS - 1)), to: today }
+  const thisWeek = weekStart(today)
+  return { from: addDays(thisWeek, -7 * (TREND_WEEKS - 1)), to: addDays(thisWeek, 6) }
+}
+
+/** One bucket per day or week of the window, oldest first; days without activity count as zero. */
+export function pnlTrend(rows: readonly PnlDay[], window: Period, grain: TrendGrain): TrendBucket[] {
+  const step = grain === 'day' ? 1 : 7
+  const buckets: TrendBucket[] = []
+  for (let from = window.from; from <= window.to; from = addDays(from, step)) {
+    const to = addDays(from, step - 1)
+    const inBucket = rows.filter((row) => row.day >= from && row.day <= to)
+    buckets.push({ from, to, pnl: pnlStatement(sumPnl(inBucket)) })
+  }
+  return buckets
 }
 
 export async function fetchProfitByProduct(period: Period): Promise<ProductProfitRow[]> {

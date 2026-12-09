@@ -6,8 +6,11 @@ import {
   discountsAndRounding,
   lineCogsCents,
   pnlStatement,
+  pnlTrend,
   sumPnl,
+  trendWindow,
   type PnlDailyRow,
+  type PnlDay,
   type ProductProfitRow,
 } from './reports'
 
@@ -20,6 +23,7 @@ describe('periods (weeks run Monday to Sunday)', () => {
   })
 
   it('gives whole weeks and months', () => {
+    expect(presetPeriod('today', '2026-12-08')).toEqual({ from: '2026-12-08', to: '2026-12-08' })
     expect(presetPeriod('this_week', '2026-12-08')).toEqual({ from: '2026-12-07', to: '2026-12-13' })
     expect(presetPeriod('last_week', '2026-12-08')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
     expect(presetPeriod('this_month', '2026-12-08')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
@@ -132,5 +136,56 @@ describe('CSV export (FR-R5)', () => {
     expect(toCsv([[centsToDecimal(-1705)]])).toBe('-17.05\r\n') // a negative number is not a formula
     expect(bpsToPercent(1509)).toBe(15.1)
     expect(bpsToPercent(null)).toBeNull()
+  })
+})
+
+describe('dashboard trends (per day / per week)', () => {
+  const row = (day: string, revenue: number, cogs: number, fuel = 0, overhead = 0): PnlDay => ({
+    day,
+    invoices: revenue > 0 ? 1 : 0,
+    revenue_base_cents: revenue,
+    cogs_base_cents: cogs,
+    fuel_base_cents: fuel,
+    loading_base_cents: 0,
+    unloading_base_cents: 0,
+    other_trip_base_cents: 0,
+    overhead_base_cents: overhead,
+  })
+
+  it('daily window is the last 30 days up to today', () => {
+    expect(trendWindow('day', '2026-12-09')).toEqual({ from: '2026-11-10', to: '2026-12-09' })
+  })
+
+  it('weekly window is 12 whole Monday–Sunday weeks including this one', () => {
+    // 9 Dec 2026 is a Wednesday; its week is 7–13 Dec.
+    expect(trendWindow('week', '2026-12-09')).toEqual({ from: '2026-09-21', to: '2026-12-13' })
+  })
+
+  it('makes one bucket per day, zero for days without activity', () => {
+    const window = { from: '2026-12-07', to: '2026-12-09' }
+    const buckets = pnlTrend([row('2026-12-07', 10_000, 6_000), row('2026-12-09', 0, 0, 1_500)], window, 'day')
+    expect(buckets.map((b) => b.from)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09'])
+    expect(buckets.map((b) => b.pnl.revenue)).toEqual([10_000, 0, 0])
+    expect(buckets.map((b) => b.pnl.netProfit)).toEqual([4_000, 0, -1_500])
+    expect(buckets[0]?.pnl.netMarginBps).toBe(4_000)
+    expect(buckets[1]?.pnl.netMarginBps).toBeNull()
+  })
+
+  it('adds the days of each week together, and the weeks add up to the whole window', () => {
+    const window = trendWindow('week', '2026-12-09')
+    const rows = [
+      row('2026-12-07', 20_000, 12_000, 1_000), // Monday this week
+      row('2026-12-09', 5_000, 3_000),
+      row('2026-12-06', 7_000, 4_000, 0, 2_000), // Sunday last week
+      row('2026-09-21', 1_000, 500), // first day of the window
+    ]
+    const buckets = pnlTrend(rows, window, 'week')
+    expect(buckets).toHaveLength(12)
+    expect(buckets[11]).toMatchObject({ from: '2026-12-07', to: '2026-12-13' })
+    expect(buckets[11]?.pnl).toMatchObject({ revenue: 25_000, cogs: 15_000, tripCosts: 1_000, netProfit: 9_000 })
+    expect(buckets[10]?.pnl).toMatchObject({ revenue: 7_000, overhead: 2_000, netProfit: 1_000 })
+    expect(buckets[0]?.pnl.revenue).toBe(1_000)
+    const total = pnlStatement(sumPnl(rows))
+    expect(buckets.reduce((sum, b) => sum + b.pnl.netProfit, 0)).toBe(total.netProfit)
   })
 })

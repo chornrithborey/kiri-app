@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { upsertProduct } from '@/lib/db/commands/products'
 import { db, PRODUCT_CATEGORIES, PRODUCT_UNITS, type LocalProduct } from '@/lib/db/schema'
-import { useSettings } from '@/lib/hooks'
+import { useLocalRecord, useSettings } from '@/lib/hooks'
 import { formatPercentBps, moneyToInput, unitCostToCents } from '@/lib/money'
 import { formatQty, qtyToInput } from '@/lib/qty'
 import { fold } from '@/lib/search'
@@ -31,7 +30,7 @@ export function ProductScreen() {
   const { t } = useTranslation()
   const { id } = useParams()
   // undefined = still loading, null = not found
-  const product = useLiveQuery(async () => (id ? ((await db.products.get(id)) ?? null) : null), [id])
+  const product = useLocalRecord(db.products, id)
 
   if (id && product === undefined) {
     return (

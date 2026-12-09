@@ -1,16 +1,21 @@
-import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useOutboxCounts } from '@/lib/hooks'
 import type { Period } from '@/lib/periods'
 import {
   fetchPnl,
+  fetchPnlDays,
   fetchProfitByCustomer,
   fetchProfitByProduct,
   pnlStatement,
+  pnlTrend,
   ReportError,
+  trendWindow,
   type CustomerProfitRow,
   type PnlStatement,
   type ProductProfitRow,
+  type TrendBucket,
+  type TrendGrain,
 } from '@/lib/reports'
 
 // Reports are read from the server (they add up every invoice and expense), so they need a
@@ -51,6 +56,20 @@ export function useProfitByCustomer(period: Period, enabled: boolean): UseQueryR
     queryKey: ['report', 'customer', period.from, period.to],
     queryFn: () => fetchProfitByCustomer(period),
     enabled,
+    ...options,
+  })
+}
+
+/** P&L per day (last 30 days) or per week (last 12 weeks) for the dashboard trends. */
+export function useTrend(grain: TrendGrain, enabled: boolean): UseQueryResult<TrendBucket[], Error> {
+  useRefreshAfterSync()
+  const window = trendWindow(grain)
+  return useQuery({
+    queryKey: ['report', 'trend', grain, window.from, window.to],
+    queryFn: async () => pnlTrend(await fetchPnlDays(window), window, grain),
+    enabled,
+    // Switching between daily and weekly keeps the old chart (dimmed) until the new one is in.
+    placeholderData: keepPreviousData,
     ...options,
   })
 }

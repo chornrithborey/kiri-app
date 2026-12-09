@@ -1,8 +1,8 @@
 import { addDays, businessToday } from './dates'
 
 // Report periods in business dates (YYYY-MM-DD, Asia/Phnom_Penh). Weeks run Monday to Sunday.
-export type PeriodPreset = 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'custom'
-export const PERIOD_PRESETS: readonly PeriodPreset[] = ['this_week', 'last_week', 'this_month', 'last_month', 'custom']
+export type PeriodPreset = 'today' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'custom'
+export const PERIOD_PRESETS: readonly PeriodPreset[] = ['today', 'this_week', 'last_week', 'this_month', 'last_month', 'custom']
 
 export interface Period {
   /** First day, inclusive. */
@@ -28,6 +28,8 @@ export function weekStart(date: string): string {
 export function presetPeriod(preset: Exclude<PeriodPreset, 'custom'>, today: string = businessToday()): Period {
   const [y, m] = parts(today)
   switch (preset) {
+    case 'today':
+      return { from: today, to: today }
     case 'this_week': {
       const from = weekStart(today)
       return { from, to: addDays(from, 6) }

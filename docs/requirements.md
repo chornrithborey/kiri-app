@@ -158,7 +158,7 @@ One **delivery (trip)** = one truck + one driver + one date, carrying **one or m
 - FR-E3 Expense list filterable by category with totals. KHR expenses show the riel amount paid and the USD value.
 
 ## 10. Dashboard and reports (USD)
-- FR-R1 Dashboard (period selectable, default this week): revenue, cost of materials (% of revenue), expenses (trips + overhead), net profit and margin; how revenue splits into materials / trip costs / overhead / profit; expenses by type; recent deliveries; alerts (orders waiting for a truck, money to collect, low stock, owed to suppliers, POs to receive). Note: "All figures in US dollars".
+- FR-R1 Dashboard (period selectable: today, this week, last week, this month, last month or dates; default today): revenue, cost of materials (% of revenue), expenses (trips + overhead), net profit and margin; how revenue splits into materials / trip costs / overhead / profit; expenses by type; recent deliveries; alerts (orders waiting for a truck, money to collect, low stock, owed to suppliers, POs to receive). Note: "All figures in US dollars".
 - FR-R2 **Profit & loss**: revenue, cost of materials, gross profit and margin, trip costs by type, profit after deliveries, overhead, net profit.
 - FR-R3 Profit by product: quantity sold, revenue, gross profit, margin.
 - FR-R4 Profit by customer: invoices, revenue, net profit (after allocated trip costs), amount owed.

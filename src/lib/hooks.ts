@@ -1,3 +1,4 @@
+import type { Table } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,7 @@ import { protectStorage, type StorageProtection } from './storage'
 
 const DESKTOP_QUERY = '(min-width: 769px)'
 
-/** > 768 px = desktop layout (docs/architecture.md §3.1). */
+/** > 768 px = desktop layout (docs/architecture.md Â§3.1). */
 export function useIsDesktop(): boolean {
   const subscribe = useCallback((onChange: () => void) => {
     const media = window.matchMedia(DESKTOP_QUERY)
@@ -61,9 +62,9 @@ export interface PeriodChoice {
   period: Period
 }
 
-/** Period state for a screen with a PeriodPicker: starts on this week (FR-R1). */
+/** Period state for a screen with a PeriodPicker: starts on today (FR-R1, owner's choice). */
 export function usePeriodChoice(
-  initial: Exclude<PeriodPreset, 'custom'> = 'this_week',
+  initial: Exclude<PeriodPreset, 'custom'> = 'today',
 ): [PeriodChoice, (choice: PeriodChoice) => void] {
   return useState<PeriodChoice>(() => ({ preset: initial, period: presetPeriod(initial) }))
 }
@@ -81,4 +82,20 @@ export function useStorageProtection(): StorageProtection {
     }
   }, [])
   return protection
+}
+
+/**
+ * Live local record by id: undefined while loading, null when missing.
+ * useLiveQuery keeps the previous result for a moment after `id` changes; that
+ * stale record is reported as loading so a form never opens with another
+ * record's values (or a "new" form with the last record's).
+ */
+export function useLocalRecord<T extends { id: string }, TInsert>(
+  table: Table<T, string, TInsert>,
+  id: string | undefined,
+): T | null | undefined {
+  const record = useLiveQuery(async () => (id ? ((await table.get(id)) ?? null) : null), [table, id])
+  if (id === undefined) return null
+  if (record != null && record.id !== id) return undefined
+  return record
 }

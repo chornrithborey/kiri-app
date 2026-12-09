@@ -56,9 +56,9 @@ test('owner records overhead and a sale; the P&L, product and customer reports a
   await signIn(page, 'owner')
   await waitForCache(page)
 
-  // ---- where the week stands before ------------------------------------------------------
+  // ---- where today stands before (everything below is dated today) ---------------------------
   await page.goto('/reports')
-  await expect(page.getByRole('radio', { name: 'This week' })).toBeChecked() // FR-R1 default
+  await expect(page.getByRole('radio', { name: 'Today' })).toBeChecked() // FR-R1 default
   const before = await readPnl(page)
   expect(before.gross).toBe(before.revenue - before.cogs)
 

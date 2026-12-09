@@ -13,7 +13,7 @@ interface PeriodPickerProps {
   id: string
 }
 
-/** This week / last week / this month / last month chips, or two dates for any range. */
+/** Today / this week / last week / this month / last month chips, or two dates for any range. */
 export function PeriodPicker({ value, onChange, id }: PeriodPickerProps) {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState<Period>(value.period)

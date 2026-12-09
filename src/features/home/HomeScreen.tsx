@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { canReceive, totalOwedCents } from '@/features/purchasing/purchasingUtils'
 import { Dashboard } from '@/features/reports/Dashboard'
+import { TrendsCard } from '@/features/reports/TrendsCard'
 import { RateSheet } from '@/features/settings/RateSheet'
 import { db } from '@/lib/db/schema'
 import { waitingInvoices } from '@/lib/db/trips'
@@ -132,6 +133,7 @@ export function HomeScreen() {
           </Link>
         )}
 
+        {canSeeReports && <TrendsCard />}
         {canSeeReports && <Dashboard />}
 
         <nav aria-label={t('home.shortcuts')} className="overflow-hidden rounded-2xl bg-white shadow-sm">

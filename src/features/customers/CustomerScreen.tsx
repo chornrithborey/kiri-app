@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
@@ -13,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { upsertCustomer } from '@/lib/db/commands/customers'
 import { db, type LocalCustomer } from '@/lib/db/schema'
+import { useLocalRecord } from '@/lib/hooks'
 import { moneyToInput } from '@/lib/money'
 import { newId } from '@/lib/utils'
 import { customerFormSchema, type CustomerFormInput, type CustomerFormOutput } from './schemas'
@@ -21,7 +21,7 @@ import { customerFormSchema, type CustomerFormInput, type CustomerFormOutput } f
 export function CustomerScreen() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const customer = useLiveQuery(async () => (id ? ((await db.customers.get(id)) ?? null) : null), [id])
+  const customer = useLocalRecord(db.customers, id)
 
   if (id && customer === undefined) {
     return (
