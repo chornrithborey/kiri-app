@@ -627,14 +627,22 @@
     "tripShare": "Share of trip costs",
     "profitAfterTrip": "Profit after trip costs",
     "openingBalance": "Opening balance",
-    "openingHint": "Owed from before this app. No items, no delivery; not counted as a sale."
+    "openingHint": "Owed from before this app. No items, no delivery; not counted as a sale.",
+    "noRateOwner": "No exchange rate is set for {{date}} or any earlier day. Set the rate for that date to continue.",
+    "noRateAsk": "No exchange rate is set for {{date}} or any earlier day. Ask the owner to set the rate for that date, or pick another date.",
+    "setRateFor": "Set rate for {{date}}",
+    "useToday": "Use today's date"
   },
   "rate": {
     "title": "Today's exchange rate",
     "hint": "Rate for {{date}}. Saved documents keep their own rate.",
     "save": "Save rate",
     "set": "Set rate",
-    "change": "Change"
+    "change": "Change",
+    "titlePast": "Exchange rate for a past date",
+    "date": "Date",
+    "replaces": "Replaces the rate already set for this date ({{rate}}).",
+    "pastHint": "Used by documents dated from this day until the next rate. Documents already saved keep their own rate."
   },
   "print": {
     "invoice": "INVOICE",

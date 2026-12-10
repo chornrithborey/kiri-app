@@ -1,4 +1,4 @@
-import { supabaseRemote, type Remote } from './remote'
+import { supabaseRemote, type Remote, type RemoteFailure } from './remote'
 import {
   db,
   DEFAULT_SETTINGS,
@@ -554,7 +554,7 @@ export async function resetCursors(): Promise<void> {
   await db.meta.where('key').startsWith('cursor:').delete()
 }
 
-type StepResult = { ok: true } | { ok: false; transient: boolean; message: string }
+type StepResult = { ok: true } | RemoteFailure
 
 async function pullOne(remote: Remote, pull: PullSpec<unknown>): Promise<StepResult> {
   if (pull.skip && (await pull.skip())) return { ok: true }
@@ -656,7 +656,9 @@ async function runSync(remote: Remote): Promise<void> {
 
   const pushed = await pushOutbox(remote)
   if (!pushed.ok) {
-    setState({ status: 'offline', lastError: pushed.message })
+    // Only a missing connection is "offline"; a server or sign-in problem is not.
+    const offline = (pushed.reason ?? 'network') === 'network'
+    setState({ status: offline ? 'offline' : 'error', lastError: pushed.message })
     return
   }
   const pulled = await pullAll(remote)

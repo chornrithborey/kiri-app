@@ -10,6 +10,7 @@ import { Field } from '@/components/Field'
 import { MoneyText } from '@/components/MoneyText'
 import { NumberField } from '@/components/NumberField'
 import { PageHeader } from '@/components/PageHeader'
+import { RateSheet } from '@/components/RateSheet'
 import { ProductPicker, type PickedLine } from '@/components/ProductPicker'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
@@ -57,7 +58,7 @@ export function NewInvoiceScreen() {
   const localName = useLocalName()
   const settings = useSettings()
   const { profile } = useAuth()
-  const { role, canUseInvoices, canSeeCosts, canEditCustomers } = usePermissions()
+  const { role, canUseInvoices, canSeeCosts, canEditCustomers, canSetRate } = usePermissions()
 
   const [customer, setCustomer] = useState<LocalCustomer | null>(null)
   const [date, setDate] = useState(businessToday())
@@ -80,6 +81,8 @@ export function NewInvoiceScreen() {
   const [reviewKey, setReviewKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [rateOpen, setRateOpen] = useState(false)
+  const [rateKey, setRateKey] = useState(0)
 
   // The invoice keeps the rate in force on its date.
   const rate = useLiveQuery(async () => (await rateOn(date)) ?? null, [date])
@@ -104,13 +107,50 @@ export function NewInvoiceScreen() {
     )
   }
   if (rate === null) {
+    // No rate on or before this date (it is before the first rate ever set). Keep the date
+    // field so the user can pick another day; the owner can set the missing rate right here.
     return (
       <>
         <PageHeader title={t('invoices.new')} />
-        <p role="alert" className="m-4 flex items-start gap-2 rounded-2xl bg-amber-100 p-4 text-amber-950">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-          {t('invoices.noRate')}
-        </p>
+        <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
+          <section className="rounded-2xl bg-white p-4 shadow-sm">
+            <Field htmlFor="invoice-date" label={t('invoices.date')}>
+              <Input
+                id="invoice-date"
+                type="date"
+                value={date}
+                max={businessToday()}
+                onChange={(event) => event.target.value && setDate(event.target.value)}
+              />
+            </Field>
+          </section>
+          <div role="alert" className="flex flex-col gap-3 rounded-2xl bg-amber-100 p-4 text-amber-950">
+            <p className="flex items-start gap-2">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+              {canSetRate
+                ? t('invoices.noRateOwner', { date: formatDate(date, i18n.language) })
+                : t('invoices.noRateAsk', { date: formatDate(date, i18n.language) })}
+            </p>
+            {canSetRate && (
+              <Button
+                onClick={() => {
+                  setRateKey((key) => key + 1)
+                  setRateOpen(true)
+                }}
+              >
+                {t('invoices.setRateFor', { date: formatDate(date, i18n.language) })}
+              </Button>
+            )}
+            {date !== businessToday() && (
+              <Button variant="secondary" onClick={() => setDate(businessToday())}>
+                {t('invoices.useToday')}
+              </Button>
+            )}
+          </div>
+        </div>
+        {canSetRate && (
+          <RateSheet key={rateKey} open={rateOpen} onOpenChange={setRateOpen} current={null} date={date} />
+        )}
       </>
     )
   }

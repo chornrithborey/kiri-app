@@ -50,7 +50,9 @@ export function failure(error: ApiError, status: number): RemoteFailure {
   let reason: FailureReason
   if (!error.code || status === 0) reason = 'network'
   else if (status === 401 || error.code === 'PGRST301' || error.code === 'PGRST303') reason = 'auth'
-  else if (status >= 500) reason = 'server'
+  // PostgREST answers 500 for every PL/pgSQL code except P0001, but our RPCs raise P0002
+  // on purpose ('po_not_found', 'supplier_not_found'): that is a refusal, not a crash.
+  else if (status >= 500 && !error.code.startsWith('P0')) reason = 'server'
   else reason = 'rejected'
   return { ok: false, transient: reason !== 'rejected', message: error.message, reason }
 }
