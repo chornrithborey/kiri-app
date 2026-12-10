@@ -57,6 +57,7 @@ export const productFormSchema = z.object({
   weight_kg: weight,
   default_supplier_id: z.string().nullable(),
   active: z.boolean(),
+  allow_sell_without_stock: z.boolean(),
   opening_qty: optionalQty,
 })
 

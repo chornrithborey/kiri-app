@@ -214,12 +214,17 @@ select throws_ok($$ select public.create_invoice('f8000000-0000-4000-8000-000000
   test_h.invoice('32', 'c2', 'USD', '[["a", 2, 560], ["a", 1, 560]]')) $$,
   '22023', 'insufficient_available', 'two lines of the same product are added up');
 
+-- The owner has no exception: only a product marked "sell before stock" goes below zero (0010).
+reset role;
+update public.products set allow_sell_without_stock = true where id = 'f3000000-0000-4000-8000-00000000000a';
 select test_h.login('f0000000-0000-4000-8000-000000000001');  -- owner
 select lives_ok($$ select public.create_invoice('f8000000-0000-4000-8000-000000000007',
   test_h.invoice('07', 'c2', 'USD', '[["a", 3, 560]]')) $$,
-  'the owner can sell beyond available stock (back-to-back orders)');
+  'a "sell before stock" product can be sold beyond available stock (back-to-back orders)');
 select is((select available from public.product_stock where id = 'f3000000-0000-4000-8000-00000000000a'),
-          -1::numeric(14,3), 'available can go negative for the owner');
+          -1::numeric(14,3), 'available can go negative for it');
+reset role;
+update public.products set allow_sell_without_stock = false where id = 'f3000000-0000-4000-8000-00000000000a';
 
 reset role;
 update public.app_settings set allow_negative_available = true;

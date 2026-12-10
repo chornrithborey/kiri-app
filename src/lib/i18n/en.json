@@ -152,7 +152,9 @@
     "addQty": "Add {{qty}} {{unit}}",
     "overAvailable": "More than is available in stock.",
     "setQty": "Set {{qty}} {{unit}}",
-    "onHandQty": "{{qty}} {{unit}} in stock"
+    "onHandQty": "{{qty}} {{unit}} in stock",
+    "sellWithoutStock": "Sell before stock",
+    "sellWithoutStockHint": "On: invoices can be issued even when nothing is available, and you buy it in afterwards. Off: an invoice cannot take more than is available until the goods are received."
   },
   "stock": {
     "title": "Stock",
@@ -498,7 +500,7 @@
     "khr_price_step": "Riel prices go in steps of ៛100.",
     "overpayment": "The payment is more than the amount due.",
     "credit_limit_exceeded": "Over the customer's credit limit. Ask the owner or office to save it.",
-    "insufficient_available": "Not enough stock available. Only the owner can sell more than is available.",
+    "insufficient_available": "Not enough stock available. Receive goods first, or mark the product \"Sell before stock\".",
     "total_mismatch": "The total changed. Open the invoice again and check it.",
     "invoice_not_found": "The invoice no longer exists.",
     "invoice_exists": "This invoice was already saved.",
@@ -573,7 +575,7 @@
     "editLine": "Change {{name}}",
     "removeLine": "Remove {{name}}",
     "belowCost": "Below cost",
-    "overAvailable": "Only {{qty}} {{unit}} available",
+    "overAvailable": "Only {{qty}} {{unit}} available. Sold before stock: buy it in before delivery.",
     "discount": "Discount",
     "paidNow": "Paid now",
     "note": "Note",
@@ -631,7 +633,8 @@
     "noRateOwner": "No exchange rate is set for {{date}} or any earlier day. Set the rate for that date to continue.",
     "noRateAsk": "No exchange rate is set for {{date}} or any earlier day. Ask the owner to set the rate for that date, or pick another date.",
     "setRateFor": "Set rate for {{date}}",
-    "useToday": "Use today's date"
+    "useToday": "Use today's date",
+    "overAvailableBlocked": "Only {{qty}} {{unit}} available. Receive more stock before invoicing this quantity."
   },
   "rate": {
     "title": "Today's exchange rate",

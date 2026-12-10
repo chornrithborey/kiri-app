@@ -28,7 +28,7 @@ import {
   type LocalProduct,
 } from '@/lib/db/schema'
 import { syncNow } from '@/lib/db/sync'
-import { creditPosition, overAvailableIds, stockBlocked, summarizeDraft, type DraftLine } from './invoiceUtils'
+import { creditPosition, overAvailableIds, stockBlockedIds, summarizeDraft, type DraftLine } from './invoiceUtils'
 
 const CEMENT = '11111111-1111-4111-8111-111111111111'
 const SAND = '33333333-3333-4333-8333-333333333333'
@@ -312,11 +312,21 @@ describe('stock availability (FR-S6)', () => {
   it('finds lines above available stock', () => {
     expect([...overAvailableIds(over)]).toEqual(['a'])
   })
-  it('blocks everyone but the owner unless the owner allows negative stock', () => {
-    expect(stockBlocked(1, 'sales', DEFAULT_SETTINGS)).toBe(true)
-    expect(stockBlocked(1, 'office', DEFAULT_SETTINGS)).toBe(true)
-    expect(stockBlocked(1, 'owner', DEFAULT_SETTINGS)).toBe(false)
-    expect(stockBlocked(1, 'sales', { ...DEFAULT_SETTINGS, allowNegativeAvailable: true })).toBe(false)
-    expect(stockBlocked(0, 'sales', DEFAULT_SETTINGS)).toBe(false)
+  it('blocks a line above available stock unless its product is "sell before stock"', () => {
+    const ids = overAvailableIds(over)
+    expect([...stockBlockedIds(over, ids, DEFAULT_SETTINGS)]).toEqual(['a'])
+
+    const sellFirst = over.map((l) => (l.id === 'a' ? { ...l, product: { ...l.product, allow_sell_without_stock: true } } : l))
+    expect(stockBlockedIds(sellFirst, ids, DEFAULT_SETTINGS).size).toBe(0)
+  })
+  it('the business-wide switch lets every product go below zero', () => {
+    const ids = overAvailableIds(over)
+    expect(stockBlockedIds(over, ids, { ...DEFAULT_SETTINGS, allowNegativeAvailable: true }).size).toBe(0)
+  })
+  it('treats a cached product without the field as not "sell before stock"', () => {
+    const { allow_sell_without_stock: _flag, ...old } = { ...cement, available: 0, allow_sell_without_stock: true }
+    void _flag
+    const lines: DraftLine[] = [{ id: 'x', product: old, qty: 1, unitPriceMinor: 560 }]
+    expect([...stockBlockedIds(lines, overAvailableIds(lines), DEFAULT_SETTINGS)]).toEqual(['x'])
   })
 })

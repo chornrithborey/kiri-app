@@ -98,6 +98,11 @@ export interface LocalProduct {
   /** USD per unit; null when the user may not see costs. */
   avg_cost: number | null
   last_buy_cost: number | null
+  /**
+   * "Sell before stock" (FR-S6): invoices may take available below zero (back-to-back
+   * orders). Absent on rows cached before the field existed: treat as false.
+   */
+  allow_sell_without_stock?: boolean
   /** 1 while a local change is waiting to sync. */
   pending?: 1
 }

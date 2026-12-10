@@ -42,7 +42,7 @@ import {
   creditPosition,
   lineMarginBps,
   overAvailableIds,
-  stockBlocked,
+  stockBlockedIds,
   summarizeDraft,
   type DraftLine,
 } from './invoiceUtils'
@@ -173,7 +173,8 @@ export function NewInvoiceScreen() {
     ? creditPosition(customer, customerBalance ?? 0, totals.totalBaseCents, summary.paidBaseCents, role)
     : null
   const overIds = overAvailableIds(lines)
-  const stockIsBlocked = stockBlocked(overIds.size, role, settings)
+  const blockedIds = stockBlockedIds(lines, overIds, settings)
+  const stockIsBlocked = blockedIds.size > 0
 
   const discountTooBig = discountMinor > totals.subtotalMinor
   const khrPaymentOffStep = (parseMoneyInput(payment.khrText, 'KHR') ?? 0) % step !== 0
@@ -410,11 +411,16 @@ export function NewInvoiceScreen() {
                         {belowCost ? t('invoices.belowCost') : t('products.margin')}: {formatPercentBps(margin)}
                       </p>
                     )}
-                    {overIds.has(line.id) && (
-                      <p className="mt-1 text-sm text-amber-800">
-                        {t('invoices.overAvailable', { qty: formatQty(line.product.available), unit })}
-                      </p>
-                    )}
+                    {overIds.has(line.id) &&
+                      (blockedIds.has(line.id) ? (
+                        <p className="mt-1 text-sm font-medium text-red-700">
+                          {t('invoices.overAvailableBlocked', { qty: formatQty(line.product.available), unit })}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-sm text-amber-800">
+                          {t('invoices.overAvailable', { qty: formatQty(line.product.available), unit })}
+                        </p>
+                      ))}
 
                     {/* FR-M3: inline −/+; at the minimum quantity − becomes × (remove). */}
                     <div className="mt-2 flex items-center gap-2">

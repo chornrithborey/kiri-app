@@ -22,6 +22,8 @@ export const productPayloadSchema = z.object({
   weight_kg: z.number().positive(),
   default_supplier_id: z.uuid().nullable(),
   active: z.boolean(),
+  /** "Sell before stock" (FR-S6). Absent keeps the stored value; new products default to false. */
+  allow_sell_without_stock: z.boolean().optional(),
   /** Only used when the product is new. */
   opening_qty: z.number().min(0),
 })
@@ -46,6 +48,7 @@ export async function upsertProduct(input: ProductPayload): Promise<void> {
     const row: LocalProduct = {
       ...fields,
       last_buy_cost: payload.last_buy_cost ?? existing?.last_buy_cost ?? null,
+      allow_sell_without_stock: payload.allow_sell_without_stock ?? existing?.allow_sell_without_stock ?? false,
       updated_at: existing?.updated_at ?? new Date().toISOString(),
       on_hand: onHand,
       reserved,

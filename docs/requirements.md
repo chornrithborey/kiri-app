@@ -63,7 +63,7 @@ Permissions are enforced on the server (Row Level Security), not only hidden in 
 ## 4. Products and stock
 
 ### 4.1 Product catalogue
-- FR-P1 Create, edit, deactivate products. Fields: name, code (SKU), category (Cement, Aggregates, Steel, Masonry, Roofing, Other), unit (bag, m³, ton, kg, pc, sheet, roll, lot), selling price (USD), last buying price (USD), reorder level, default supplier, **load weight per unit in kg** (required, used to share trip costs, e.g. cement bag 50, sand m³ 1,500, rebar 12 mm × 12 m 10.7), active flag.
+- FR-P1 Create, edit, deactivate products. Fields: name, code (SKU), category (Cement, Aggregates, Steel, Masonry, Roofing, Other), unit (bag, m³, ton, kg, pc, sheet, roll, lot), selling price (USD), last buying price (USD), reorder level, default supplier, **sell before stock** (FR-S6), **load weight per unit in kg** (required, used to share trip costs, e.g. cement bag 50, sand m³ 1,500, rebar 12 mm × 12 m 10.7), active flag.
 - FR-P2 Product names must be unique (case-insensitive).
 - FR-P3 Products used on any document cannot be deleted, only deactivated. Inactive products are hidden from pickers and low-stock alerts but remain in reports.
 - FR-P4 New product can be created with opening stock.
@@ -80,7 +80,8 @@ Permissions are enforced on the server (Row Level Security), not only hidden in 
   - Saving an invoice **reserves** its quantities (available drops, on hand unchanged).
   - Marking the delivery **Delivered** posts the sale stock movements (on hand drops, reservation released). Cost of goods sold = average cost at that moment, stored on the movement.
   - Voiding an invoice, or removing it from a trip before delivery, releases its reservation.
-  - Invoices not yet on a delivery stay reserved. A warning is shown when a line would make available stock negative; the owner can allow it (back-to-back orders).
+  - Invoices not yet on a delivery stay reserved.
+  - **Sell before stock** is set per product (owner/office, default off). On: an invoice may take available below zero, with a warning (back-to-back orders: sell first, buy and receive later). Off: an invoice that needs more than is available cannot be saved by any role, the owner included, until goods are received. `app_settings.allow_negative_available` still switches the check off for every product.
 
 ## 5. Customers
 - FR-C1 Fields: name, phone, delivery site (text address), province/city, **credit limit** (optional, USD, set by owner/office; decision D7), notes.

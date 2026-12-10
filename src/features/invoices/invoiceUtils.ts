@@ -121,9 +121,18 @@ export function overAvailableIds(lines: readonly DraftLine[]): Set<string> {
 }
 
 /**
- * Selling beyond available stock is a warning for the owner, and for everyone once the
- * owner switches on allow_negative_available; otherwise it blocks the save.
+ * Lines above available stock that block the save (FR-S6): their product is not marked
+ * "sell before stock" and the business-wide allow_negative_available is off. Applies to every
+ * role, the owner included. Lines of a "sell before stock" product only warn.
+ * Mirrors the check in create_invoice (0010_sell_without_stock.sql).
  */
-export function stockBlocked(overCount: number, role: AppRole | null, settings: LocalSettings): boolean {
-  return overCount > 0 && !(settings.allowNegativeAvailable || role === 'owner')
+export function stockBlockedIds(
+  lines: readonly DraftLine[],
+  overIds: ReadonlySet<string>,
+  settings: LocalSettings,
+): Set<string> {
+  if (settings.allowNegativeAvailable) return new Set()
+  return new Set(
+    lines.filter((l) => overIds.has(l.id) && !l.product.allow_sell_without_stock).map((l) => l.id),
+  )
 }

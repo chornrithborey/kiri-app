@@ -113,6 +113,7 @@ erDiagram
 | weight_kg | numeric(10,3) | load weight per unit, used for trip cost allocation (decision D2) |
 | default_supplier_id | uuid → suppliers | |
 | active | boolean | |
+| allow_sell_without_stock | boolean default false | "sell before stock": invoices may take available below zero (FR-S6, migration 0010) |
 
 **stock_movements** – the stock ledger (append-only)
 | column | type | notes |

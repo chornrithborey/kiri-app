@@ -94,6 +94,7 @@ const mapProduct = (r: Row): LocalProduct => ({
   is_low: bool(r.is_low),
   avg_cost: numOrNull(r.avg_cost),
   last_buy_cost: numOrNull(r.last_buy_cost),
+  allow_sell_without_stock: bool(r.allow_sell_without_stock),
 })
 
 const mapCustomer = (r: Row): LocalCustomer => ({
@@ -342,7 +343,8 @@ const PULLS: PullSpec<unknown>[] = [
     source: 'product_stock',
     columns:
       'id,sku,name_en,name_km,category,unit,sell_price_cents,reorder_level,weight_kg,' +
-      'default_supplier_id,active,updated_at,on_hand,reserved,available,is_low,avg_cost,last_buy_cost',
+      'default_supplier_id,active,updated_at,on_hand,reserved,available,is_low,avg_cost,last_buy_cost,' +
+      'allow_sell_without_stock',
     cursorColumn: 'updated_at',
     idColumn: 'id',
     save: (rows) => db.products.bulkPut(rows),

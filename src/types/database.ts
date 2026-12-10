@@ -531,14 +531,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"avg_cost": number,"category": Database["public"]['Enums']["product_category"],"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"last_buy_cost": number,"name_en": string,"name_km": string | null,"reorder_level": number,"sell_price_cents": number,"sku": string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at": string,"weight_kg": number
+                    "active": boolean,"allow_sell_without_stock": boolean,"avg_cost": number,"category": Database["public"]['Enums']["product_category"],"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"last_buy_cost": number,"name_en": string,"name_km": string | null,"reorder_level": number,"sell_price_cents": number,"sku": string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at": string,"weight_kg": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"avg_cost"?: number,"category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"last_buy_cost"?: number,"name_en": string,"name_km"?: string | null,"reorder_level"?: number,"sell_price_cents": number,"sku"?: string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at"?: string,"weight_kg": number
+                    "active"?: boolean,"allow_sell_without_stock"?: boolean,"avg_cost"?: number,"category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"last_buy_cost"?: number,"name_en": string,"name_km"?: string | null,"reorder_level"?: number,"sell_price_cents": number,"sku"?: string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at"?: string,"weight_kg": number
                   }
                   Update: {
-                    "active"?: boolean,"avg_cost"?: number,"category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"last_buy_cost"?: number,"name_en"?: string,"name_km"?: string | null,"reorder_level"?: number,"sell_price_cents"?: number,"sku"?: string | null,"unit"?: Database["public"]['Enums']["product_unit"],"updated_at"?: string,"weight_kg"?: number
+                    "active"?: boolean,"allow_sell_without_stock"?: boolean,"avg_cost"?: number,"category"?: Database["public"]['Enums']["product_category"],"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"last_buy_cost"?: number,"name_en"?: string,"name_km"?: string | null,"reorder_level"?: number,"sell_price_cents"?: number,"sku"?: string | null,"unit"?: Database["public"]['Enums']["product_unit"],"updated_at"?: string,"weight_kg"?: number
                   }
                   Relationships: [
                     {
@@ -1092,7 +1092,7 @@ isOneToOne: false
                   ]
                 },"product_stock": {
                   Row: {
-                    "active": boolean,"available": number | null,"avg_cost": number | null,"category": Database["public"]['Enums']["product_category"],"default_supplier_id": string | null,"id": string,"is_low": boolean | null,"last_buy_cost": number | null,"name_en": string,"name_km": string | null,"on_hand": number | null,"reorder_level": number,"reserved": number | null,"sell_price_cents": number,"sku": string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at": string,"weight_kg": number
+                    "active": boolean,"allow_sell_without_stock": boolean,"available": number | null,"avg_cost": number | null,"category": Database["public"]['Enums']["product_category"],"default_supplier_id": string | null,"id": string,"is_low": boolean | null,"last_buy_cost": number | null,"name_en": string,"name_km": string | null,"on_hand": number | null,"reorder_level": number,"reserved": number | null,"sell_price_cents": number,"sku": string | null,"unit": Database["public"]['Enums']["product_unit"],"updated_at": string,"weight_kg": number
                   }
                   ComputedFields: never
                   Relationships: [

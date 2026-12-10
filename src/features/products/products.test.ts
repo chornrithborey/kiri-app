@@ -15,6 +15,7 @@ const form: ProductFormInput = {
   weight_kg: '50',
   default_supplier_id: null,
   active: true,
+  allow_sell_without_stock: false,
   opening_qty: '',
 }
 

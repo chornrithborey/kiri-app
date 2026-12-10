@@ -63,6 +63,7 @@ function defaults(product: LocalProduct | null): ProductFormInput {
     weight_kg: product ? qtyToInput(product.weight_kg) : '',
     default_supplier_id: product?.default_supplier_id ?? null,
     active: product?.active ?? true,
+    allow_sell_without_stock: product?.allow_sell_without_stock ?? false,
     opening_qty: '',
   }
 }
@@ -185,6 +186,7 @@ function ProductForm({ product }: { product: LocalProduct | null }) {
       weight_kg: values.weight_kg,
       default_supplier_id: values.default_supplier_id,
       active: values.active,
+      allow_sell_without_stock: values.allow_sell_without_stock,
       opening_qty: isNew ? values.opening_qty : 0,
     })
     void navigate('/stock')
@@ -412,6 +414,21 @@ function ProductForm({ product }: { product: LocalProduct | null }) {
               disabled={readOnly}
               label={t('products.active')}
               description={t('products.activeHint')}
+            />
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="allow_sell_without_stock"
+          render={({ field }) => (
+            <Switch
+              id="allow_sell_without_stock"
+              checked={field.value}
+              onChange={field.onChange}
+              disabled={readOnly}
+              label={t('products.sellWithoutStock')}
+              description={t('products.sellWithoutStockHint')}
             />
           )}
         />
