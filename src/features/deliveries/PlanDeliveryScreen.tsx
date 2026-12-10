@@ -12,7 +12,7 @@ import { ProvincePicker } from '@/components/ProvincePicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { addDays, businessToday, formatDate } from '@/lib/dates'
-import { createDelivery, type TripExpenseInput } from '@/lib/db/commands/deliveries'
+import { createDelivery, tripExpenseDate, type TripExpenseInput } from '@/lib/db/commands/deliveries'
 import { rateOn } from '@/lib/db/rates'
 import { db, TRIP_EXPENSE_CATEGORIES, type LocalProduct, type TripExpenseCategory } from '@/lib/db/schema'
 import { waitingInvoices } from '@/lib/db/trips'
@@ -39,7 +39,8 @@ const QUICK: Record<Currency, string[]> = {
 }
 type CostTexts = Record<TripExpenseCategory, string>
 const NO_COSTS: CostTexts = { fuel: '', loading: '', unloading: '', other: '' }
-type DayOffset = '0' | '1' | '2'
+/** Quick choices; 'other' opens a date field for any day, past or future. */
+type DayChoice = 'yesterday' | 'today' | 'tomorrow' | 'other'
 
 /** Plan a delivery (FR-D1..D7): truck, driver, date, orders, destination, stops, trip costs. */
 export function PlanDeliveryScreen() {
@@ -52,7 +53,8 @@ export function PlanDeliveryScreen() {
 
   const [truckId, setTruckId] = useState<string | null>(null)
   const [driverId, setDriverId] = useState<string | null>(null)
-  const [day, setDay] = useState<DayOffset>('0')
+  const [day, setDay] = useState<DayChoice>('today')
+  const [otherDate, setOtherDate] = useState(() => businessToday())
   const [selected, setSelected] = useState<string[]>([])
   const [arranged, setArranged] = useState<string[]>([])
   const [destination, setDestination] = useState<string | null>(null)
@@ -63,17 +65,21 @@ export function PlanDeliveryScreen() {
   const [error, setError] = useState<string | null>(null)
 
   const today = businessToday()
+  const deliveryDate =
+    day === 'yesterday' ? addDays(today, -1) : day === 'tomorrow' ? addDays(today, 1) : day === 'other' ? otherDate : today
+  const isPast = deliveryDate < today
+  // Planned trip costs use the rate of their own date: the trip day for a past trip, else today.
+  const costRate = useLiveQuery(async () => (await rateOn(tripExpenseDate(deliveryDate))) ?? null, [deliveryDate])
   const data = useLiveQuery(async () => {
-    const [trucks, drivers, invoices, customers, products, rate] = await Promise.all([
+    const [trucks, drivers, invoices, customers, products] = await Promise.all([
       db.trucks.filter((truck) => truck.active).sortBy('plate'),
       db.staff.filter((s) => s.role === 'driver' && s.active).sortBy('full_name'),
       waitingInvoices(),
       db.customers.toArray(),
       db.products.toArray(),
-      rateOn(),
     ])
     const lines = await db.invoiceLines.where('invoice_id').anyOf(invoices.map((i) => i.id)).toArray()
-    return { trucks, drivers, invoices, customers, products, lines, rate: rate ?? null }
+    return { trucks, drivers, invoices, customers, products, lines }
   }, [])
 
   if (!canPlanDeliveries) {
@@ -92,7 +98,8 @@ export function PlanDeliveryScreen() {
     )
   }
 
-  const { trucks, drivers, invoices, rate } = data
+  const { trucks, drivers, invoices } = data
+  const rate = costRate ?? null
   const customers = new Map(data.customers.map((c) => [c.id, c]))
   const products = new Map<string, LocalProduct>(data.products.map((p) => [p.id, p]))
   const linesOf = (invoiceId: string) =>
@@ -185,7 +192,7 @@ export function PlanDeliveryScreen() {
       const id = await createDelivery(
         {
           id: newId(),
-          delivery_date: addDays(today, Number(day)),
+          delivery_date: deliveryDate,
           truck_id: truckId,
           driver_id: driverId,
           destination_province: destinationCode,
@@ -250,16 +257,35 @@ export function PlanDeliveryScreen() {
             </div>
             <div>
               <h2 className={cn(heading, 'mb-2')}>{t('deliveries.date')}</h2>
-              <Chips<DayOffset>
+              <Chips<DayChoice>
                 label={t('deliveries.date')}
                 value={day}
                 onChange={setDay}
                 options={[
-                  { value: '0', label: t('deliveries.today') },
-                  { value: '1', label: t('deliveries.tomorrow') },
-                  { value: '2', label: formatDate(addDays(today, 2), i18n.language) },
+                  { value: 'yesterday', label: t('deliveries.yesterday') },
+                  { value: 'today', label: t('deliveries.today') },
+                  { value: 'tomorrow', label: t('deliveries.tomorrow') },
+                  {
+                    value: 'other',
+                    label: day === 'other' ? formatDate(otherDate, i18n.language) : t('deliveries.otherDate'),
+                  },
                 ]}
               />
+              {day === 'other' && (
+                <Field htmlFor="delivery-date" label={t('deliveries.pickDate')} className="mt-3">
+                  <Input
+                    id="delivery-date"
+                    type="date"
+                    value={otherDate}
+                    onChange={(event) => event.target.value && setOtherDate(event.target.value)}
+                  />
+                </Field>
+              )}
+              {isPast && (
+                <p className="mt-2 text-sm text-slate-600">
+                  {t('deliveries.pastTripHint', { date: formatDate(deliveryDate, i18n.language) })}
+                </p>
+              )}
             </div>
           </section>
 

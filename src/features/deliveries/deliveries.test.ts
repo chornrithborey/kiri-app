@@ -16,7 +16,7 @@ vi.mock('@/lib/db/remote', () => ({
   },
 }))
 
-import { businessToday } from '@/lib/dates'
+import { addDays, businessToday } from '@/lib/dates'
 import {
   cancelDelivery,
   createDelivery,
@@ -27,6 +27,7 @@ import {
   saveTripExpense,
   setDeliveryDestination,
   setDeliveryStatus,
+  tripExpenseDate,
   type Actor,
   type DeliveryInput,
 } from '@/lib/db/commands/deliveries'
@@ -186,6 +187,24 @@ describe('createDelivery (FR-D1..D6)', () => {
     expect(server.calls.map((c) => c.name)).toEqual(['create_delivery'])
     expect(server.calls[0]?.args.p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/)
     expect(server.calls[0]?.args.p_payload).toMatchObject({ id: TRIP, invoice_ids: [I1, I2, I3], stops: plan.stops })
+  })
+
+  it('a past trip dates its planned costs on the trip day, at that day\'s rate', async () => {
+    const past = addDays(today, -20)
+    await db.rates.put({ rate_date: addDays(today, -30), khr_per_usd: 4000, updated_at: '' })
+    await createDelivery({ ...plan, delivery_date: past }, office)
+
+    const trip = await loadTrip(TRIP, { showMoney: true })
+    expect(trip?.delivery.delivery_date).toBe(past)
+    expect(trip?.expenses).toMatchObject([{ id: FUEL, expense_date: past, fx_rate: 4000 }])
+    await settle()
+    expect(server.calls[0]?.args.p_payload).toMatchObject({ delivery_date: past })
+  })
+
+  it('a future trip dates its planned costs today', () => {
+    expect(tripExpenseDate(addDays(today, 3))).toBe(today)
+    expect(tripExpenseDate(today)).toBe(today)
+    expect(tripExpenseDate('2026-01-05')).toBe('2026-01-05')
   })
 
   it('shows the same trip figures as the SQL views', async () => {

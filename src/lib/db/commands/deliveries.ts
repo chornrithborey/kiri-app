@@ -79,11 +79,13 @@ async function buildExpense(
   input: TripExpenseInput,
   isEstimate: boolean,
   now: string,
+  /** Business day of the expense; defaults to the day it is logged. */
+  expenseDate?: string,
 ): Promise<LocalExpense> {
   const { khrRoundingStep: step } = await readSettings()
   if (input.currency === 'KHR' && input.amount_minor % step !== 0) throw new Error('khr_amount_step')
-  const date = businessToday(new Date(now))
-  // The expense keeps the rate in force on the day it was logged.
+  const date = expenseDate ?? businessToday(new Date(now))
+  // The expense keeps the rate in force on its date.
   const rate = await rateOn(date)
   if (rate == null) throw new Error('no_exchange_rate')
   return {
@@ -104,6 +106,12 @@ async function buildExpense(
   }
 }
 
+/** Date of the costs planned with a trip: the trip day if it is in the past, else today. */
+export function tripExpenseDate(deliveryDate: string, now: string = new Date().toISOString()): string {
+  const today = businessToday(new Date(now))
+  return deliveryDate < today ? deliveryDate : today
+}
+
 /**
  * Plan a delivery on this device and queue it for the server. The trip has no number until
  * the server assigns one.
@@ -113,7 +121,12 @@ export async function createDelivery(input: DeliveryInput, actor: Actor): Promis
   if (actor.role !== 'owner' && actor.role !== 'office') throw new Error('forbidden')
   const key = newId()
   const now = new Date().toISOString()
-  const expenses = await Promise.all(payload.expenses.map((e) => buildExpense(payload.id, e, true, now)))
+  // Planned costs of a trip in the past are dated on the trip day (as create_delivery does,
+  // 0011_backdated_delivery.sql); otherwise on the day they are logged.
+  const expenseDate = tripExpenseDate(payload.delivery_date, now)
+  const expenses = await Promise.all(
+    payload.expenses.map((e) => buildExpense(payload.id, e, true, now, expenseDate)),
+  )
 
   await db.transaction(
     'rw',

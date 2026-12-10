@@ -119,7 +119,7 @@ Permissions are enforced on the server (Row Level Security), not only hidden in 
 One **delivery (trip)** = one truck + one driver + one date, carrying **one or more invoices (orders)**, dropping off at one or more **stops** (one stop per customer).
 
 ### 7.2 Planning a delivery
-- FR-D1 Choose truck, driver, date (quick choices: today, tomorrow, next day).
+- FR-D1 Choose truck, driver, date (quick choices: yesterday, today, tomorrow, or any other date, past or future). A trip in the past dates its planned trip costs on the trip day, at that day's rate; otherwise they are dated today.
 - FR-D2 Choose orders: list of invoices not yet on a truck, tick to add, "select all". Shows customer, items, value.
 - FR-D3 "On this truck" summary: total load by product (e.g. `190 bags cement · 6 m³ sand`), **total load weight** (kg / tons), number of drop-offs, revenue.
 - FR-D4 **Destination: province or city** (Phnom Penh + 24 provinces). Defaults to the province of the last stop's customer; can be changed. Searchable picker; provinces of the trip's customers shown first. *Exact map location is out of scope for v1 (§12).*
