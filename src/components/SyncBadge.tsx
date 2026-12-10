@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Pending / failed sync state (NFR-1: "3 waiting to sync"). Hidden when everything is
- * synced and the app is online. Links to the sync section in Settings.
+ * synced and the app is online. Opens the sync screen with every waiting change.
  */
 export function SyncBadge({ className }: { className?: string }) {
   const { t } = useTranslation()
@@ -33,7 +33,7 @@ export function SyncBadge({ className }: { className?: string }) {
 
   return (
     <Link
-      to="/settings"
+      to="/settings/sync"
       role="status"
       className={cn(
         'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium',

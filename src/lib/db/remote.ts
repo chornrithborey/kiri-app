@@ -2,10 +2,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { RpcName } from './schema'
 
-export type RemoteResult<T> =
-  | { ok: true; data: T }
+/**
+ * Why a call failed:
+ * - network: no answer at all (offline, DNS, CORS, timeout)
+ * - auth: the session expired or was refused; signing in again fixes it
+ * - server: the server answered with a 5xx error (bug, timeout, deadlock)
+ * - rejected: the server refused the command (validation, permission, business rule)
+ */
+export type FailureReason = 'network' | 'auth' | 'server' | 'rejected'
+
+export interface RemoteFailure {
+  ok: false
   /** transient = network / server / auth problem: keep the command and try again later. */
-  | { ok: false; transient: boolean; message: string }
+  transient: boolean
+  message: string
+  /** Absent in older fakes; treat as network when transient, rejected otherwise. */
+  reason?: FailureReason
+}
+
+export type RemoteResult<T> = { ok: true; data: T } | RemoteFailure
 
 export interface PageRequest {
   source: string
@@ -29,12 +44,15 @@ interface ApiError {
   code?: string
 }
 
-function failure(error: ApiError, status: number): { ok: false; transient: boolean; message: string } {
+export function failure(error: ApiError, status: number): RemoteFailure {
   // No Postgres/PostgREST code means the request never got an answer (offline, DNS, CORS).
-  // 401/403 without a database code means the session expired; 5xx is the server's problem.
-  const transient =
-    !error.code || status === 0 || status === 401 || status >= 500 || error.code === 'PGRST301'
-  return { ok: false, transient, message: error.message }
+  // 401 or a JWT error means the session expired; 5xx is the server's problem.
+  let reason: FailureReason
+  if (!error.code || status === 0) reason = 'network'
+  else if (status === 401 || error.code === 'PGRST301' || error.code === 'PGRST303') reason = 'auth'
+  else if (status >= 500) reason = 'server'
+  else reason = 'rejected'
+  return { ok: false, transient: reason !== 'rejected', message: error.message, reason }
 }
 
 // The sync engine addresses tables and RPCs by name at runtime, so it uses the client
@@ -48,7 +66,7 @@ export const supabaseRemote: Remote = {
       if (error) return failure(error, status)
       return { ok: true, data }
     } catch (cause) {
-      return { ok: false, transient: true, message: String(cause) }
+      return { ok: false, transient: true, message: String(cause), reason: 'network' }
     }
   },
 
@@ -66,7 +84,7 @@ export const supabaseRemote: Remote = {
       if (error) return failure(error, status)
       return { ok: true, data: (data ?? []) as unknown as Record<string, unknown>[] }
     } catch (cause) {
-      return { ok: false, transient: true, message: String(cause) }
+      return { ok: false, transient: true, message: String(cause), reason: 'network' }
     }
   },
 }

@@ -7,7 +7,6 @@ import { useAuth, usePermissions } from '@/app/auth-context'
 import { Chips } from '@/components/Chips'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
-import { discardCommand, retryCommand } from '@/lib/db/outbox'
 import { db, type ShortAction } from '@/lib/db/schema'
 import { syncNow } from '@/lib/db/sync'
 import { formatDate, businessToday } from '@/lib/dates'
@@ -15,6 +14,7 @@ import { useIsDesktop, useSettings, useStorageProtection, useSyncState } from '@
 import { setLanguage, type Language } from '@/lib/i18n'
 import { STALE_PENDING_MS } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { useInstallPrompt } from './useInstallPrompt'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -174,30 +174,20 @@ export function SettingsScreen() {
           )}
           {storage === 'protected' && <p className="mt-1 text-sm text-slate-600">{t('sync.storageProtected')}</p>}
 
-          {failed.length > 0 && (
-            <div className="mt-3">
-              <h3 className="text-sm font-semibold text-red-800">{t('sync.failedTitle')}</h3>
-              <ul className="mt-2 flex flex-col gap-2">
-                {failed.map((entry) => (
-                  <li key={entry.seq} className="rounded-xl border border-red-200 bg-red-50 p-3">
-                    <p className="text-base font-medium text-slate-900">
-                      {t(`sync.command.${entry.rpc}`)} · {entry.label}
-                    </p>
-                    <p className="text-sm text-red-800">
-                      {t(`errors.${entry.lastError ?? 'generic'}`, { defaultValue: entry.lastError ?? '' })}
-                    </p>
-                    <div className="mt-2 flex gap-2">
-                      <Button variant="secondary" className="flex-1" onClick={() => void retryCommand(entry.seq)}>
-                        {t('sync.retry')}
-                      </Button>
-                      <Button variant="danger" className="flex-1" onClick={() => void discardCommand(entry.seq)}>
-                        {t('sync.discard')}
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {outbox.length > 0 && (
+            <Link
+              to="/settings/sync"
+              className={cn(
+                'mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-base font-medium',
+                failed.length > 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 text-slate-900',
+              )}
+            >
+              <span>
+                {failed.length > 0 ? `${t('sync.failedCount', { count: failed.length })} · ` : ''}
+                {t('sync.viewAll')}
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+            </Link>
           )}
 
           <Button

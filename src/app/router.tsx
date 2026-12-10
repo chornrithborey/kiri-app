@@ -12,6 +12,7 @@ import { NewInvoiceScreen } from '@/features/invoices/NewInvoiceScreen'
 import { ProductScreen } from '@/features/products/ProductScreen'
 import { ProductsLayout } from '@/features/products/ProductsLayout'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { SyncScreen } from '@/features/settings/SyncScreen'
 import { AppShell, RouteLoading } from './AppShell'
 import { PickerPlayground } from './PickerPlayground'
 
@@ -47,6 +48,8 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'settings', element: <SettingsScreen /> },
+      // Eager, not lazy: it must open offline, which is when it is needed.
+      { path: 'settings/sync', element: <SyncScreen /> },
       { path: 'settings/trucks', lazy: async () => ({ Component: (await settingsExtras()).TrucksScreen }) },
       { path: 'settings/users', lazy: async () => ({ Component: (await settingsExtras()).UsersScreen }) },
       { path: 'settings/activity', lazy: async () => ({ Component: (await settingsExtras()).AuditLogScreen }) },

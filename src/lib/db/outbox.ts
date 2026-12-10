@@ -19,8 +19,40 @@ export async function enqueue(entry: NewOutboxEntry): Promise<void> {
 
 /** Put a failed command back in the queue and sync. */
 export async function retryCommand(seq: number): Promise<void> {
-  await db.outbox.update(seq, { status: 'pending', lastError: null })
+  await db.outbox.update(seq, { status: 'pending', attempts: 0, lastError: null, lastErrorReason: null })
   void syncNow()
+}
+
+/** Put every failed command back in the queue (oldest first) and sync. */
+export async function retryAllFailed(): Promise<void> {
+  await db.outbox
+    .where('status')
+    .equals('failed')
+    .modify({ status: 'pending', attempts: 0, lastError: null, lastErrorReason: null })
+  void syncNow()
+}
+
+/**
+ * Set a waiting command aside (as failed) so the commands behind it can sync. Nothing is
+ * lost: it stays on this device until the user retries or discards it.
+ */
+export async function skipCommand(seq: number): Promise<void> {
+  const entry = await db.outbox.get(seq)
+  if (!entry || entry.status !== 'pending') return
+  await db.outbox.update(seq, { status: 'failed', lastError: entry.lastError ?? 'skipped' })
+  void syncNow()
+}
+
+/**
+ * Later queued commands that refer to the row this command changed (a payment on a new
+ * invoice, a trip carrying it). They will likely fail too if this one is discarded.
+ */
+export async function dependentCount(seq: number): Promise<number> {
+  const entry = await db.outbox.get(seq)
+  if (!entry) return 0
+  return db.outbox
+    .filter((e) => e.seq > seq && (e.rowId === entry.rowId || JSON.stringify(e.args).includes(entry.rowId)))
+    .count()
 }
 
 /**

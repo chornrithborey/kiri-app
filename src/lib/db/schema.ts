@@ -1,3 +1,4 @@
+import type { FailureReason } from './remote'
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Database } from '@/types/database'
 
@@ -458,6 +459,8 @@ export interface OutboxEntry {
   status: 'pending' | 'failed'
   attempts: number
   lastError: string | null
+  /** Why the last attempt failed (see FailureReason in remote.ts). */
+  lastErrorReason?: FailureReason | null
   createdAt: number
 }
 

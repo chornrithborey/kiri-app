@@ -445,7 +445,29 @@
     },
     "stale": "Some changes have been waiting since {{date}}. They exist only on this device: connect to the internet and tap “Sync now”.",
     "storageProtected": "This browser keeps unsynced work safe on this device.",
-    "storageUnprotected": "This browser may clear unsynced work if the app is not opened for several days. Add the app to the home screen and sync every day."
+    "storageUnprotected": "This browser may clear unsynced work if the app is not opened for several days. Add the app to the home screen and sync every day.",
+    "viewAll": "See all changes",
+    "queueTitle": "Waiting to sync",
+    "empty": "Everything is synced.",
+    "retryAll": "Try all again",
+    "skip": "Skip for now",
+    "stuck": "Sync is stuck on this change. Skip it so the others can be sent; it stays on this device and you can try it again later.",
+    "attempts_one": "{{count}} try",
+    "attempts_other": "{{count}} tries",
+    "savedAt": "Saved {{time}}",
+    "reason": {
+      "network": "No connection to the server",
+      "auth": "Sign-in expired",
+      "server": "Server error",
+      "rejected": "Refused by the server"
+    },
+    "authHint": "Your sign-in has expired, so nothing can be sent. Tap Reconnect. If it still fails, contact the office. Do not sign out: unsynced work would be lost.",
+    "reconnect": "Reconnect",
+    "reconnectFailed": "Could not reconnect. Check the internet connection and try again.",
+    "discardConfirm": "Discard this change? It will be removed from this device and cannot be recovered.",
+    "discardDependents_one": "{{count}} later change uses it and will probably fail too.",
+    "discardDependents_other": "{{count}} later changes use it and will probably fail too.",
+    "cancel": "Keep it"
   },
   "validation": {
     "required": "Required",
@@ -515,7 +537,8 @@
     "invalid_landed": "Landed costs need goods with a price to be spread over.",
     "payment_needs_send": "A payment can only be recorded when the order is sent.",
     "nothing_received": "Enter what arrived.",
-    "opening_invoice_not_deliverable": "An opening balance has nothing to deliver."
+    "opening_invoice_not_deliverable": "An opening balance has nothing to deliver.",
+    "skipped": "Set aside by you"
   },
   "terms": {
     "on_receipt": "Due on receipt",

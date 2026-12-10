@@ -25,9 +25,9 @@ vi.mock('./remote', () => ({
 
 import { upsertCustomer } from './commands/customers'
 import { adjustStock, upsertProduct, type ProductPayload } from './commands/products'
-import { discardCommand, retryCommand } from './outbox'
+import { dependentCount, discardCommand, retryAllFailed, retryCommand, skipCommand } from './outbox'
 import { clearLocalData, db } from './schema'
-import { getSyncState, syncNow } from './sync'
+import { getSyncState, MAX_SERVER_ATTEMPTS, syncNow } from './sync'
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
 const CUSTOMER_ID = '22222222-2222-4222-8222-222222222222'
@@ -247,6 +247,69 @@ describe('sync engine: push', () => {
     })
     expect(server.calls.map((call) => call.name)).toEqual(['upsert_product', 'upsert_customer'])
     expect(getSyncState().status).toBe('idle')
+  })
+
+  it('sets a command aside after repeated server errors so the queue keeps moving', async () => {
+    const boom: RemoteResult<unknown> = { ok: false, transient: true, reason: 'server', message: 'boom' }
+    server.rpcResults.push(boom, boom, boom)
+    await upsertProduct(product)
+    await upsertCustomer(customer, { canSetCredit: true })
+    for (let i = 0; i < MAX_SERVER_ATTEMPTS; i++) await syncNow()
+    await settle()
+
+    expect(await db.outbox.toArray()).toMatchObject([
+      { rpc: 'upsert_product', status: 'failed', attempts: MAX_SERVER_ATTEMPTS, lastErrorReason: 'server' },
+    ])
+    expect(server.calls.filter((call) => call.name === 'upsert_customer')).toHaveLength(1)
+  })
+
+  it('an expired sign-in pauses the queue without failing the command', async () => {
+    const auth: RemoteResult<unknown> = { ok: false, transient: true, reason: 'auth', message: 'JWT expired' }
+    server.rpcResults.push(auth, auth, auth, auth, auth)
+    await upsertProduct(product)
+    await upsertCustomer(customer, { canSetCredit: true })
+    for (let i = 0; i < 4; i++) await syncNow()
+
+    const outbox = await db.outbox.toArray()
+    expect(outbox.map((e) => e.status)).toEqual(['pending', 'pending'])
+    expect(outbox[0]).toMatchObject({ lastErrorReason: 'auth' })
+    expect(server.calls.every((call) => call.name === 'upsert_product')).toBe(true)
+  })
+
+  it('skip sets a stuck command aside, sends the rest, and retryAll brings it back', async () => {
+    const boom: RemoteResult<unknown> = { ok: false, transient: true, reason: 'server', message: 'boom' }
+    server.rpcResults.push(boom, boom) // the command's own sync and this one: still under the limit
+    await upsertProduct(product)
+    await syncNow()
+    expect((await db.outbox.toArray())[0]?.status).toBe('pending')
+    const [stuck] = await db.outbox.toArray()
+    await skipCommand(stuck!.seq)
+    await upsertCustomer(customer, { canSetCredit: true })
+    await settle()
+
+    expect(await db.outbox.toArray()).toMatchObject([{ rpc: 'upsert_product', status: 'failed' }])
+    expect(server.calls.at(-1)?.name).toBe('upsert_customer')
+
+    await retryAllFailed()
+    await settle()
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('counts later commands that refer to the row a command created', async () => {
+    // Product refused; afterwards the connection is down, so later commands stay queued.
+    const down: RemoteResult<unknown> = { ok: false, transient: true, reason: 'network', message: 'Failed to fetch' }
+    server.rpcResults.push({ ok: false, transient: false, message: 'forbidden' }, down, down, down, down)
+    await upsertProduct(product)
+    await settle()
+    await adjustStock({ product_id: PRODUCT_ID, qty: -5, reason: 'damaged', note: null })
+    await upsertCustomer(customer, { canSetCredit: true })
+    await syncNow()
+
+    const [first, adjust, cust] = await db.outbox.toArray()
+    expect([first?.rpc, adjust?.rpc, cust?.rpc]).toEqual(['upsert_product', 'adjust_stock', 'upsert_customer'])
+    // adjust_stock refers to the product; the customer does not.
+    expect(await dependentCount(first!.seq)).toBe(1)
+    expect(await dependentCount(cust!.seq)).toBe(0)
   })
 
   it('retry puts a failed command back in the queue', async () => {

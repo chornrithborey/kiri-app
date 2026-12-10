@@ -607,6 +607,14 @@ async function pullAll(remote: Remote): Promise<StepResult> {
 // Push: outbox commands, oldest first, one RPC each. The idempotency key makes
 // retries safe.
 // ---------------------------------------------------------------------------
+
+/**
+ * A command the server keeps answering with a 5xx error is set aside as failed after this
+ * many tries, so one broken command cannot hold every command queued behind it.
+ * Network and sign-in problems never count: they pause the whole queue instead.
+ */
+export const MAX_SERVER_ATTEMPTS = 3
+
 async function pushOutbox(remote: Remote): Promise<StepResult> {
   const entries = await db.outbox.where('status').equals('pending').sortBy('seq')
   for (const entry of entries) {
@@ -615,18 +623,19 @@ async function pushOutbox(remote: Remote): Promise<StepResult> {
       await db.outbox.delete(entry.seq)
       continue
     }
-    if (result.transient) {
-      await db.outbox.update(entry.seq, {
-        attempts: entry.attempts + 1,
-        lastError: result.message,
-      })
+    const reason = result.reason ?? (result.transient ? 'network' : 'rejected')
+    const attempts = entry.attempts + 1
+    if (reason === 'network' || reason === 'auth' || (reason === 'server' && attempts < MAX_SERVER_ATTEMPTS)) {
+      await db.outbox.update(entry.seq, { attempts, lastError: result.message, lastErrorReason: reason })
       return result
     }
-    // The server rejected the command: keep it for the user to see, retry or discard.
+    // The server rejected the command, or keeps failing on it: keep it for the user to see,
+    // retry or discard, and carry on with the next one.
     await db.outbox.update(entry.seq, {
       status: 'failed',
-      attempts: entry.attempts + 1,
+      attempts,
       lastError: result.message,
+      lastErrorReason: reason,
     })
   }
   return { ok: true }
