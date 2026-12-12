@@ -1007,5 +1007,16 @@
     "confirmReceipt": "Confirm receipt · add to stock",
     "reorder": "Reorder",
     "amount": "Amount"
+  },
+  "share": {
+    "copySummary": "Copy summary",
+    "copied": "Copied, paste it into the chat",
+    "copyFailed": "Could not copy. Try again.",
+    "invoice": "Invoice",
+    "purchaseOrder": "Purchase order",
+    "delivery": "Delivery",
+    "date": "Date",
+    "paidInFull": "Paid in full",
+    "received": "received {{qty}}"
   }
 }

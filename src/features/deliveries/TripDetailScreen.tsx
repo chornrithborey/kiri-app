@@ -1,9 +1,11 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronDown, ChevronUp, MapPin, Pencil, Plus, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useAuth, usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
+import { CopyButton } from '@/components/CopyButton'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { PageHeader } from '@/components/PageHeader'
 import { ProvincePicker } from '@/components/ProvincePicker'
@@ -19,7 +21,7 @@ import {
   setDeliveryStatus,
   type Actor,
 } from '@/lib/db/commands/deliveries'
-import type { LocalExpense } from '@/lib/db/schema'
+import { db, type LocalExpense } from '@/lib/db/schema'
 import { useLocalName, useSettings } from '@/lib/hooks'
 import { formatMoney } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
@@ -27,6 +29,7 @@ import { formatWeight } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { EXPENSE_TONE, loadByProduct, moveItem } from './deliveryUtils'
 import { ExpenseSheet } from './ExpenseSheet'
+import { tripSummaryText } from './tripSummary'
 import { useTrip } from './useTrip'
 
 /**
@@ -42,6 +45,7 @@ export function TripDetailScreen() {
   const { profile } = useAuth()
   const { role, canPlanDeliveries, canSeeTripMoney, canSeeTripExpenses, canUseInvoices } = usePermissions()
   const trip = useTrip(id)
+  const provinces = useLiveQuery(async () => new Map((await db.provinces.toArray()).map((p) => [p.code, p])), [])
   const [expenseSheet, setExpenseSheet] = useState<{ key: number; open: boolean; expense: LocalExpense | null }>({
     key: 0,
     open: false,
@@ -151,6 +155,21 @@ export function TripDetailScreen() {
             </div>
           </dl>
           {lines.length > 0 && <p className="mt-2 text-sm text-slate-700">{itemsText(lines)}</p>}
+          <CopyButton
+            className="mt-3"
+            getText={() =>
+              tripSummaryText(
+                {
+                  trip,
+                  provinceName: (code) => {
+                    const province = provinces?.get(code)
+                    return province ? localName(province) : code
+                  },
+                },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
         </section>
 
         {error && (

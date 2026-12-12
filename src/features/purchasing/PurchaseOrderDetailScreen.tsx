@@ -5,17 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useAuth, usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
+import { CopyButton } from '@/components/CopyButton'
 import { MoneyText } from '@/components/MoneyText'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/dates'
 import { cancelPurchaseOrder, receiveGoods, sendPurchaseOrder } from '@/lib/db/commands/purchasing'
 import { db, type LocalProduct, type LocalPurchaseOrder } from '@/lib/db/schema'
-import { useIsDesktop, useLocalName } from '@/lib/hooks'
+import { useIsDesktop, useLocalName, useSettings } from '@/lib/hooks'
 import { formatMoney, unitCostToCents, type Currency } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
 import { cn, newId } from '@/lib/utils'
 import { PaySupplierSheet } from './PaySupplierSheet'
+import { poSummaryText } from './poSummary'
 import { PoStatusBadge } from './PoStatusBadge'
 import { canReceive, outstanding } from './purchasingUtils'
 
@@ -29,6 +31,7 @@ export function PurchaseOrderDetailScreen() {
   const { id } = useParams()
   const isDesktop = useIsDesktop()
   const localName = useLocalName()
+  const settings = useSettings()
   const { profile } = useAuth()
   const { canManagePurchasing, canReceiveGoods } = usePermissions()
   const actor = { id: profile?.id ?? null, role: profile?.role ?? null, name: profile?.full_name ?? null }
@@ -114,6 +117,15 @@ export function PurchaseOrderDetailScreen() {
             {t(`terms.${po.terms}`)}
           </p>
           {po.note && <p className="mt-2 text-sm text-slate-700">{po.note}</p>}
+          <CopyButton
+            className="mt-3"
+            getText={() =>
+              poSummaryText(
+                { businessName: settings.businessName, po, supplier, products },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
         </section>
 
         {error && (

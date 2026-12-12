@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
+import { CopyButton } from '@/components/CopyButton'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { Field } from '@/components/Field'
 import { MoneyText } from '@/components/MoneyText'
@@ -27,6 +28,7 @@ import {
 } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
 import { cn, newId } from '@/lib/utils'
+import { invoiceSummaryText } from './invoiceSummary'
 import { InvoiceStatusBadge } from './InvoiceStatusBadge'
 import { PaymentFields, type PaymentDraft } from './PaymentFields'
 import { useInvoice } from './useInvoice'
@@ -38,6 +40,7 @@ export function InvoiceDetailScreen() {
   const localName = useLocalName()
   const { canSeeCosts, canUseInvoices, canVoidInvoices, canSeeTripMoney } = usePermissions()
   const data = useInvoice(id)
+  const settings = useSettings()
   // The trip this invoice rides on, with its share of the trip costs (FR-I12, FR-D13).
   const trip = useLiveQuery(async () => {
     if (!id) return null
@@ -272,6 +275,14 @@ export function InvoiceDetailScreen() {
         )}
 
         <div className="flex flex-col gap-2">
+          <CopyButton
+            getText={() =>
+              invoiceSummaryText(
+                { businessName: settings.businessName, invoice, customer, lines, products },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
           <Link
             to={`/invoices/${invoice.id}/print`}
             className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 hover:bg-slate-100"
