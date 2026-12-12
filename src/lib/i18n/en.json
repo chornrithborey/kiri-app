@@ -1017,6 +1017,12 @@
     "delivery": "Delivery",
     "date": "Date",
     "paidInFull": "Paid in full",
-    "received": "received {{qty}}"
+    "received": "received {{qty}}",
+    "status": "Status",
+    "destination": "Destination",
+    "stops": "Stops",
+    "weight": "Weight",
+    "phone": "Phone",
+    "dueDate": "Due date"
   }
 }

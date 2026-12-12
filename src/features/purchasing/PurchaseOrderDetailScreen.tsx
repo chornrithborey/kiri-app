@@ -101,7 +101,20 @@ export function PurchaseOrderDetailScreen() {
 
   return (
     <>
-      <PageHeader title={po.number ?? t('purchasing.pendingNumber')} backTo={isDesktop ? undefined : '/purchasing'} />
+      <PageHeader
+        title={po.number ?? t('purchasing.pendingNumber')}
+        backTo={isDesktop ? undefined : '/purchasing'}
+        actions={
+          <CopyButton
+            getText={() =>
+              poSummaryText(
+                { businessName: settings.businessName, po, supplier, products },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
+        }
+      />
       <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
         <section className={card}>
           <div className="flex flex-wrap items-center gap-2">
@@ -117,15 +130,6 @@ export function PurchaseOrderDetailScreen() {
             {t(`terms.${po.terms}`)}
           </p>
           {po.note && <p className="mt-2 text-sm text-slate-700">{po.note}</p>}
-          <CopyButton
-            className="mt-3"
-            getText={() =>
-              poSummaryText(
-                { businessName: settings.businessName, po, supplier, products },
-                { t, language: i18n.language, localName },
-              )
-            }
-          />
         </section>
 
         {error && (

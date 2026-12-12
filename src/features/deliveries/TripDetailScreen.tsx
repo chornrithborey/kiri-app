@@ -104,7 +104,26 @@ export function TripDetailScreen() {
 
   return (
     <>
-      <PageHeader title={delivery.number ?? t('deliveries.pendingNumber')} backTo="/deliveries" />
+      <PageHeader
+        title={delivery.number ?? t('deliveries.pendingNumber')}
+        backTo="/deliveries"
+        actions={
+          <CopyButton
+            getText={() =>
+              tripSummaryText(
+                {
+                  trip,
+                  provinceName: (code) => {
+                    const province = provinces?.get(code)
+                    return province ? localName(province) : code
+                  },
+                },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
+        }
+      />
       <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
         <section className={card}>
           <div className="flex flex-wrap items-center gap-2">
@@ -155,21 +174,6 @@ export function TripDetailScreen() {
             </div>
           </dl>
           {lines.length > 0 && <p className="mt-2 text-sm text-slate-700">{itemsText(lines)}</p>}
-          <CopyButton
-            className="mt-3"
-            getText={() =>
-              tripSummaryText(
-                {
-                  trip,
-                  provinceName: (code) => {
-                    const province = provinces?.get(code)
-                    return province ? localName(province) : code
-                  },
-                },
-                { t, language: i18n.language, localName },
-              )
-            }
-          />
         </section>
 
         {error && (

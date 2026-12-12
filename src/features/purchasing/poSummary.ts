@@ -38,9 +38,14 @@ export function poSummaryText(input: PoSummaryInput, ctx: SummaryContext): strin
     })
 
   return joinSections([
-    [input.businessName, `${t('share.purchaseOrder')} ${number} · ${t(`purchasing.status.${po.status}`)}`],
     [
-      labelled(t('purchasing.supplier'), [supplier?.name, supplier?.phone].filter(Boolean).join(' · ') || '—'),
+      input.businessName,
+      `${t('share.purchaseOrder')} ${number}`,
+      labelled(t('share.status'), t(`purchasing.status.${po.status}`)),
+    ],
+    [
+      labelled(t('purchasing.supplier'), supplier?.name ?? '—'),
+      supplier?.phone && labelled(t('share.phone'), supplier.phone),
       labelled(t('share.date'), formatDate(po.order_date, language)),
       po.expected_date && labelled(t('purchasing.expectedDate'), formatDate(po.expected_date, language)),
       labelled(t('invoices.terms'), t(`terms.${po.terms}`)),

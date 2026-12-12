@@ -86,7 +86,20 @@ export function InvoiceDetailScreen() {
 
   return (
     <>
-      <PageHeader title={invoice.number ?? t('invoices.pendingNumber')} backTo="/invoices" />
+      <PageHeader
+        title={invoice.number ?? t('invoices.pendingNumber')}
+        backTo="/invoices"
+        actions={
+          <CopyButton
+            getText={() =>
+              invoiceSummaryText(
+                { businessName: settings.businessName, invoice, customer, lines, products },
+                { t, language: i18n.language, localName },
+              )
+            }
+          />
+        }
+      />
       <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -275,14 +288,6 @@ export function InvoiceDetailScreen() {
         )}
 
         <div className="flex flex-col gap-2">
-          <CopyButton
-            getText={() =>
-              invoiceSummaryText(
-                { businessName: settings.businessName, invoice, customer, lines, products },
-                { t, language: i18n.language, localName },
-              )
-            }
-          />
           <Link
             to={`/invoices/${invoice.id}/print`}
             className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 hover:bg-slate-100"

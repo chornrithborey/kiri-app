@@ -1004,6 +1004,12 @@
     "delivery": "ការដឹកជញ្ជូន",
     "date": "កាលបរិច្ឆេទ",
     "paidInFull": "បានបង់គ្រប់",
-    "received": "បានទទួល {{qty}}"
+    "received": "បានទទួល {{qty}}",
+    "status": "ស្ថានភាព",
+    "destination": "គោលដៅ",
+    "stops": "ចំណត",
+    "weight": "ទម្ងន់",
+    "phone": "ទូរស័ព្ទ",
+    "dueDate": "ថ្ងៃផុតកំណត់"
   }
 }

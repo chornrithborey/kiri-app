@@ -104,7 +104,8 @@ describe('invoice summary', () => {
         'Invoice INV-1048',
         '',
         'Date: 10 Dec 2026',
-        'Customer: Chan Construction · 012 345 678',
+        'Customer: Chan Construction',
+        'Phone: 012 345 678',
         '',
         '• Portland cement 50 kg: 100 bag × $5.60 = $560.00',
         '• River sand: 1 m³ × $140.00 = $140.00',
@@ -113,7 +114,8 @@ describe('invoice summary', () => {
         'Discount: −$10.00',
         'Total: $690.00 (≈ ៛2,829,000)',
         'Paid: $200.00',
-        'Balance due: $490.00 · Due 25 Dec 2026',
+        'Balance due: $490.00',
+        'Due date: 25 Dec 2026',
         '',
         'Note: Deliver before noon',
       ].join('\n'),
@@ -198,9 +200,11 @@ describe('purchase order summary', () => {
     expect(text).toBe(
       [
         'Kiri Materials',
-        'Purchase order PO-315 · Ordered',
+        'Purchase order PO-315',
+        'Status: Ordered',
         '',
-        'Supplier: Ly Kea · 011 222 333',
+        'Supplier: Ly Kea',
+        'Phone: 011 222 333',
         'Date: 11 Dec 2026',
         'Expected delivery: 14 Dec 2026',
         'Payment terms: 30 days',
@@ -275,28 +279,41 @@ describe('trip summary', () => {
   }
   const provinceName = (code: string): string => ({ PNH: 'Phnom Penh', KPT: 'Kampot' })[code] ?? code
 
-  it('lists stops in drop-off order with phone, place, load and invoice numbers, and no money', () => {
+  it('lists stops in drop-off order with place beside the name, invoice numbers above the load, and no money', () => {
     const text = tripSummaryText({ trip, provinceName }, en)
     expect(text).toBe(
       [
-        'Delivery DLV-212 · 12 Dec 2026',
-        'Scheduled',
+        'Delivery DLV-212',
+        'Date: 12 Dec 2026',
+        'Status: Scheduled',
         '',
-        'Truck: HYUNDAI 2.5T · 1460',
+        'Truck: HYUNDAI 2.5T 1460',
         'Driver: Cheat',
-        '→ Kampot · 2 stops · 8.0 t',
+        'Destination: Kampot',
+        'Stops: 2',
+        'Weight: 8.0 t',
         '',
-        '1. Chan Construction · 012 345 678 ✓',
-        '   Tuol Kork site, Phnom Penh',
-        '   100 bag Portland cement 50 kg',
+        '1. Chan Construction (Tuol Kork site, Phnom Penh) ✓',
+        '   012 345 678',
         '   INV-1048',
+        '   - Portland cement 50 kg: 100 bag',
         '',
-        '2. Sok Builder',
-        '   Kampot',
-        '   2 m³ River sand',
+        '2. Sok Builder (Kampot)',
         '   Pending number',
+        '   - River sand: 2 m³',
       ].join('\n'),
     )
     expect(text).not.toMatch(/\$/)
+    expect(text).not.toContain('·')
+  })
+
+  it('puts each product of a stop on its own line', () => {
+    const mixed = {
+      ...trip,
+      lines: [...trip.lines, { ...trip.lines[1]!, line_id: 'l3', customer_id: 'c1', invoice_id: 'i1', invoice_number: 'INV-1048' }],
+    }
+    expect(tripSummaryText({ trip: mixed, provinceName }, en)).toContain(
+      '   INV-1048\n   - Portland cement 50 kg: 100 bag\n   - River sand: 2 m³',
+    )
   })
 })

@@ -37,7 +37,8 @@ export function invoiceSummaryText(input: InvoiceSummaryInput, ctx: SummaryConte
     [input.businessName, `${t('share.invoice')} ${number}${isVoid ? ` (${t('invoices.status.void')})` : ''}`],
     [
       labelled(t('share.date'), formatDate(invoice.invoice_date, language)),
-      labelled(t('invoices.customer'), [customer?.name, customer?.phone].filter(Boolean).join(' · ') || '—'),
+      labelled(t('invoices.customer'), customer?.name ?? '—'),
+      customer?.phone && labelled(t('share.phone'), customer.phone),
     ],
     invoice.is_opening ? [t('invoices.openingBalance')] : items,
     [
@@ -50,10 +51,8 @@ export function invoiceSummaryText(input: InvoiceSummaryInput, ctx: SummaryConte
         `${money(invoice.total_minor)} (${formatEquivalent({ amountMinor: invoice.total_minor, currency }, invoice.fx_rate)})`,
       ),
       !isVoid && invoice.paid_minor > 0 && labelled(t('invoices.paid'), money(invoice.paid_minor)),
-      !isVoid &&
-        (balance > 0
-          ? `${labelled(t('invoices.balanceDue'), money(balance))} · ${t('invoices.dueOn', { date: formatDate(invoice.due_date, language) })}`
-          : t('share.paidInFull')),
+      !isVoid && (balance > 0 ? labelled(t('invoices.balanceDue'), money(balance)) : t('share.paidInFull')),
+      !isVoid && balance > 0 && labelled(t('share.dueDate'), formatDate(invoice.due_date, language)),
     ],
     [invoice.note && labelled(t('invoices.note'), invoice.note)],
   ])
