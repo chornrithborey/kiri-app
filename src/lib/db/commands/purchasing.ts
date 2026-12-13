@@ -171,6 +171,7 @@ export async function savePurchaseOrder(input: PurchaseOrderInput, actor: Actor)
       status,
       short_action: null,
       note: payload.note,
+      created_by: existing ? existing.created_by : actor.id,
       created_at: existing?.created_at ?? now,
       updated_at: existing?.updated_at ?? now,
       subtotal_minor: totals.subtotalMinor,

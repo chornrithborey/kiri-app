@@ -32,6 +32,7 @@ import { clearLocalData, db, DEFAULT_SETTINGS, type LocalProduct, type LocalPurc
 import { syncNow } from '@/lib/db/sync'
 import {
   arrival,
+  landedBreakdown,
   lineInsight,
   lowStockLines,
   matchesFilter,
@@ -147,6 +148,7 @@ describe('savePurchaseOrder', () => {
     expect(po).toMatchObject({
       number: null,
       status: 'ordered',
+      created_by: office.id,
       currency: 'KHR',
       fx_rate: 4100,
       subtotal_minor: 4_200_000,
@@ -425,6 +427,38 @@ describe('paySupplier and cancelPurchaseOrder', () => {
     expect(await getPo()).toMatchObject({ status: 'cancelled', owed_minor: 0 })
     await expect(sendPurchaseOrder(PO, office)).rejects.toThrow('po_cancelled')
     await expect(paySupplier(PO, { id: uuid(44), method: 'cash', amount_minor: 100 }, office)).rejects.toThrow('po_not_open')
+  })
+})
+
+describe('landedBreakdown', () => {
+  const other = [{ kind: 'other' as const, amount_minor: 4550 }]
+
+  it('splits the landed cost into buying price and fees ($45.50 over $1,210.00)', () => {
+    const po = { currency: 'USD' as const, fx_rate: 4080, landed: other }
+    expect(landedBreakdown({ unit_price_minor: 780, landed_unit_cost: 8.0933 }, po)).toEqual({
+      priceCents: 780,
+      feeCents: 29,
+      kinds: ['other'],
+    })
+    expect(landedBreakdown({ unit_price_minor: 430, landed_unit_cost: 4.4617 }, po)?.feeCents).toBe(16)
+  })
+
+  it('shows a riel price in USD at the order rate', () => {
+    const po = { currency: 'KHR' as const, fx_rate: 4000, landed: [{ kind: 'transport' as const, amount_minor: 10_000 }] }
+    expect(landedBreakdown({ unit_price_minor: 20_000, landed_unit_cost: 5.5 }, po)).toEqual({
+      priceCents: 500,
+      feeCents: 50,
+      kinds: ['transport'],
+    })
+  })
+
+  it('is empty without fees, or for a role that may not see costs', () => {
+    expect(
+      landedBreakdown({ unit_price_minor: 780, landed_unit_cost: 7.8 }, { currency: 'USD', fx_rate: 4080, landed: [] }),
+    ).toBeNull()
+    expect(
+      landedBreakdown({ unit_price_minor: null, landed_unit_cost: null }, { currency: 'USD', fx_rate: 4080, landed: null }),
+    ).toBeNull()
   })
 })
 

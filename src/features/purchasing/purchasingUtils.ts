@@ -11,6 +11,7 @@ import {
   marginBps,
   priceChangeBps,
   purchaseTotals,
+  unitCostToCents,
   unitCostToPrice,
   unitPriceToUsd,
   type Currency,
@@ -26,6 +27,22 @@ export interface PoDraftLine {
   qty: number
   /** PO currency. */
   unitPriceMinor: number
+}
+
+/**
+ * How a line's landed unit cost is made up, in USD cents: buying price + its share of the
+ * order's fees. The fee part is the difference, so the three shown amounts always add up.
+ * Null when the order has no fees or the user may not see costs.
+ */
+export function landedBreakdown(
+  line: Pick<LocalPoLine, 'unit_price_minor' | 'landed_unit_cost'>,
+  po: Pick<LocalPurchaseOrder, 'currency' | 'fx_rate' | 'landed'>,
+): { priceCents: number; feeCents: number; kinds: LandedKind[] } | null {
+  if (line.unit_price_minor == null || line.landed_unit_cost == null) return null
+  const kinds = (po.landed ?? []).filter((cost) => cost.amount_minor > 0).map((cost) => cost.kind)
+  if (kinds.length === 0) return null
+  const priceCents = unitCostToCents(landedUnitCost(line.unit_price_minor, po.currency, po.fx_rate, 0, 0))
+  return { priceCents, feeCents: unitCostToCents(line.landed_unit_cost) - priceCents, kinds }
 }
 
 export type LandedDraft = Record<LandedKind, number>

@@ -280,6 +280,7 @@ const mapPurchaseOrder = (r: Row): LocalPurchaseOrder => ({
   status: r.status as LocalPurchaseOrder['status'],
   short_action: (r.short_action ?? null) as LocalPurchaseOrder['short_action'],
   note: strOrNull(r.note),
+  created_by: strOrNull(r.created_by),
   created_at: str(r.created_at),
   updated_at: str(r.updated_at),
   subtotal_minor: numOrNull(r.subtotal_minor),
@@ -490,7 +491,7 @@ const PULLS: PullSpec<unknown>[] = [
     source: 'po_list',
     columns:
       'id,number,supplier_id,order_date,expected_date,terms,currency,fx_rate,status,short_action,' +
-      'note,created_at,updated_at,subtotal_minor,landed_minor,rounding_minor,total_minor,' +
+      'note,created_by,created_at,updated_at,subtotal_minor,landed_minor,rounding_minor,total_minor,' +
       'payable_minor,paid_minor,owed_minor,owed_base_cents,lines,landed,payments,receipts',
     cursorColumn: 'updated_at',
     idColumn: 'id',

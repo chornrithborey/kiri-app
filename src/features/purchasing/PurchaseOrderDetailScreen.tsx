@@ -19,7 +19,7 @@ import { cn, newId } from '@/lib/utils'
 import { PaySupplierSheet } from './PaySupplierSheet'
 import { poReceipt, poSummaryText } from './poSummary'
 import { PoStatusBadge } from './PoStatusBadge'
-import { canReceive, outstanding } from './purchasingUtils'
+import { canReceive, landedBreakdown, outstanding } from './purchasingUtils'
 
 const card = 'rounded-2xl bg-white p-4 shadow-sm'
 const heading = 'text-base font-semibold text-slate-900'
@@ -48,7 +48,13 @@ export function PurchaseOrderDetailScreen() {
     for (const product of await db.products.bulkGet(po.lines.map((line) => line.product_id))) {
       if (product) products.set(product.id, product)
     }
-    return { po, products, supplier: (await db.suppliers.get(po.supplier_id)) ?? null }
+    return {
+      po,
+      products,
+      supplier: (await db.suppliers.get(po.supplier_id)) ?? null,
+      // Owner and office have the whole staff list; other roles only themselves.
+      creator: po.created_by ? ((await db.staff.get(po.created_by))?.full_name ?? null) : null,
+    }
   }, [id])
 
   if (data === undefined) {
@@ -67,7 +73,7 @@ export function PurchaseOrderDetailScreen() {
     )
   }
 
-  const { po, products, supplier } = data
+  const { po, products, supplier, creator } = data
   const money = (amountMinor: number, currency: Currency = po.currency): string => formatMoney({ amountMinor, currency })
   const productName = (productId: string): string => {
     const product = products.get(productId)
@@ -81,6 +87,7 @@ export function PurchaseOrderDetailScreen() {
 
   const receivable = canReceiveGoods && canReceive(po.status)
   const owed = po.owed_minor ?? 0
+  const expenses = (po.landed ?? []).filter((cost) => cost.amount_minor > 0)
   const canPay = canManagePurchasing && po.status !== 'draft' && po.status !== 'cancelled' && owed > 0
   const untouched = po.receipts.length === 0 && (po.payments?.length ?? 0) === 0
   const canCancel = canManagePurchasing && (po.status === 'draft' || po.status === 'ordered') && untouched
@@ -128,6 +135,14 @@ export function PurchaseOrderDetailScreen() {
             {' · '}
             {t(`terms.${po.terms}`)}
           </p>
+          {creator && (
+            <p className="text-sm text-slate-600">
+              {t('purchasing.createdBy', {
+                name: creator,
+                at: new Date(po.created_at).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }),
+              })}
+            </p>
+          )}
           {po.note && <p className="mt-2 text-sm text-slate-700">{po.note}</p>}
         </section>
 
@@ -187,6 +202,7 @@ export function PurchaseOrderDetailScreen() {
             {po.lines.map((line) => {
               const left = outstanding(line)
               const unit = unitOf(line.product_id)
+              const breakdown = landedBreakdown(line, po)
               return (
                 <li key={line.id} className="flex items-start justify-between gap-3 py-2">
                   <span className="min-w-0">
@@ -213,6 +229,15 @@ export function PurchaseOrderDetailScreen() {
                           cost: money(unitCostToCents(line.landed_unit_cost), 'USD'),
                           unit,
                         })}
+                        {breakdown && (
+                          <span className="block">
+                            {t('purchasing.landedBreakdown', {
+                              price: money(breakdown.priceCents, 'USD'),
+                              fee: money(breakdown.feeCents, 'USD'),
+                              kinds: breakdown.kinds.map((kind) => t(`purchasing.landed.${kind}`)).join(', '),
+                            })}
+                          </span>
+                        )}
                       </span>
                     )}
                   </span>
@@ -223,51 +248,60 @@ export function PurchaseOrderDetailScreen() {
               )
             })}
           </ul>
-        </section>
 
-        {/* Amounts: only for users who may see costs */}
-        {po.total_minor != null && (
-          <section className={card} aria-label={t('purchasing.summary')}>
-            <dl className="text-base">
-              <div className={row}>
-                <dt className="text-slate-600">{t('purchasing.materials')}</dt>
-                <dd className="tabular-nums">{money(po.subtotal_minor ?? 0)}</dd>
-              </div>
-              {(po.landed ?? []).map((cost) => (
-                <div key={cost.kind} className={row}>
-                  <dt className="text-slate-600">{t(`purchasing.landed.${cost.kind}`)}</dt>
-                  <dd className="tabular-nums">{money(cost.amount_minor)}</dd>
-                </div>
-              ))}
-              {(po.rounding_minor ?? 0) !== 0 && (
+          {/* Expenses and total under the items, as on an invoice. Only for users who may see costs. */}
+          {po.total_minor != null && (
+            <section className="mt-2 border-t border-slate-200 pt-2" aria-label={t('purchasing.summary')}>
+              <dl className="text-base">
                 <div className={row}>
-                  <dt className="text-slate-600">{t('invoices.rounding')}</dt>
-                  <dd className="tabular-nums">{money(po.rounding_minor ?? 0)}</dd>
+                  <dt className="text-slate-600">{t('purchasing.materials')}</dt>
+                  <dd className="tabular-nums">{money(po.subtotal_minor ?? 0)}</dd>
                 </div>
-              )}
-              <div className={cn(row, 'border-t border-slate-200 pt-2 text-lg font-bold')}>
-                <dt>{t('invoices.total')}</dt>
-                <dd className="text-right">
-                  <MoneyText money={{ amountMinor: po.total_minor, currency: po.currency }} equivalentRate={po.fx_rate} />
-                </dd>
-              </div>
-              {po.payable_minor != null && po.payable_minor !== po.total_minor && (
+                {expenses.length === 0 ? (
+                  <div className={row}>
+                    <dt className="text-slate-600">{t('purchasing.expenses')}</dt>
+                    <dd className="text-slate-600">{t('purchasing.noExpenses')}</dd>
+                  </div>
+                ) : (
+                  expenses.map((cost) => (
+                    <div key={cost.kind} className={row}>
+                      <dt className="text-slate-600">
+                        {t('purchasing.expenseLine', { kind: t(`purchasing.landed.${cost.kind}`) })}
+                      </dt>
+                      <dd className="tabular-nums">{money(cost.amount_minor)}</dd>
+                    </div>
+                  ))
+                )}
+                {(po.rounding_minor ?? 0) !== 0 && (
+                  <div className={row}>
+                    <dt className="text-slate-600">{t('invoices.rounding')}</dt>
+                    <dd className="tabular-nums">{money(po.rounding_minor ?? 0)}</dd>
+                  </div>
+                )}
+                <div className={cn(row, 'border-t border-slate-200 pt-2 text-lg font-bold')}>
+                  <dt>{t('invoices.total')}</dt>
+                  <dd className="text-right">
+                    <MoneyText money={{ amountMinor: po.total_minor, currency: po.currency }} equivalentRate={po.fx_rate} />
+                  </dd>
+                </div>
+                {po.payable_minor != null && po.payable_minor !== po.total_minor && (
+                  <div className={row}>
+                    <dt className="text-slate-600">{t('purchasing.payable')}</dt>
+                    <dd className="tabular-nums">{money(po.payable_minor)}</dd>
+                  </div>
+                )}
                 <div className={row}>
-                  <dt className="text-slate-600">{t('purchasing.payable')}</dt>
-                  <dd className="tabular-nums">{money(po.payable_minor)}</dd>
+                  <dt className="text-slate-600">{t('purchasing.paid')}</dt>
+                  <dd className="tabular-nums">{money(po.paid_minor ?? 0)}</dd>
                 </div>
-              )}
-              <div className={row}>
-                <dt className="text-slate-600">{t('purchasing.paid')}</dt>
-                <dd className="tabular-nums">{money(po.paid_minor ?? 0)}</dd>
-              </div>
-              <div className={cn(row, 'font-semibold', owed > 0 && 'text-red-700')}>
-                <dt>{t(owed < 0 ? 'purchasing.supplierCredit' : 'purchasing.owed')}</dt>
-                <dd className="tabular-nums">{money(Math.abs(owed))}</dd>
-              </div>
-            </dl>
-          </section>
-        )}
+                <div className={cn(row, 'font-semibold', owed > 0 && 'text-red-700')}>
+                  <dt>{t(owed < 0 ? 'purchasing.supplierCredit' : 'purchasing.owed')}</dt>
+                  <dd className="tabular-nums">{money(Math.abs(owed))}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+        </section>
 
         {/* Receipts (FR-PO9: "Rebar short 10 pc · back-ordered") */}
         {po.receipts.length > 0 && (

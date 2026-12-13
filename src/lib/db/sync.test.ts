@@ -1,3 +1,4 @@
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageRequest, RemoteResult } from './remote'
 
@@ -26,7 +27,7 @@ vi.mock('./remote', () => ({
 import { upsertCustomer } from './commands/customers'
 import { adjustStock, upsertProduct, type ProductPayload } from './commands/products'
 import { dependentCount, discardCommand, retryAllFailed, retryCommand, skipCommand } from './outbox'
-import { clearLocalData, db } from './schema'
+import { clearLocalData, db, KiriDb } from './schema'
 import { getSyncState, MAX_SERVER_ATTEMPTS, syncNow } from './sync'
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
@@ -351,6 +352,31 @@ describe('sync engine: pull', () => {
     expect(productPulls[0]?.cursor).toBeNull()
     expect(productPulls.at(-1)?.cursor).toBe(serverProduct.updated_at)
     expect(productPulls.at(-1)).toMatchObject({ cursorColumn: 'updated_at', idColumn: 'id' })
+  })
+
+  it('keeps who created a purchase order', async () => {
+    server.pages.po_list = [{ id: 'po-1', number: 'PO-322', created_by: 'user-1', updated_at: '2026-12-13T07:59:18+00:00' }]
+    await settle()
+    expect(await db.purchaseOrders.get('po-1')).toMatchObject({ number: 'PO-322', created_by: 'user-1' })
+    expect(server.requests.find((request) => request.source === 'po_list')?.columns).toContain('created_by')
+    delete server.pages.po_list
+  })
+
+  it('a phone updating from version 5 reads its purchase orders again and keeps its unsent changes', async () => {
+    const old = new Dexie('kiri-upgrade')
+    old.version(5).stores({ meta: 'key', outbox: '++seq, id, status', purchaseOrders: 'id, status, supplier_id, updated_at' })
+    await old.table('meta').bulkPut([
+      { key: 'cursor:purchaseOrders', value: 'x' },
+      { key: 'cursor:invoices', value: 'y' },
+    ])
+    await old.table('outbox').add({ id: 'change-1', status: 'pending' })
+    old.close()
+
+    const upgraded = new KiriDb('kiri-upgrade')
+    expect(await upgraded.meta.get('cursor:purchaseOrders')).toBeUndefined()
+    expect(await upgraded.meta.get('cursor:invoices')).toMatchObject({ value: 'y' })
+    expect(await upgraded.outbox.count()).toBe(1)
+    await upgraded.delete()
   })
 
   it('caches settings, rates and provinces; provinces are pulled only once', async () => {

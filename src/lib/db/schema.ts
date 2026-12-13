@@ -346,6 +346,8 @@ export interface LocalPurchaseOrder {
   status: PoStatus
   short_action: ShortAction | null
   note: string | null
+  /** Who created the order; missing on rows saved before this was pulled. */
+  created_by?: string | null
   created_at: string
   updated_at: string
   subtotal_minor: number | null
@@ -525,6 +527,10 @@ export class KiriDb extends Dexie {
     this.version(5).stores({
       expenses: 'id, delivery_id, expense_date',
     })
+    // Purchase orders now carry created_by: read them all again once to fill it in.
+    this.version(6)
+      .stores({})
+      .upgrade((tx) => tx.table('meta').delete('cursor:purchaseOrders'))
   }
 }
 
