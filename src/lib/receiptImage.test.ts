@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { copyImage, wrapText } from './receiptImage'
+import { copyImage, renderReceipt, wrapText } from './receiptImage'
 
 /** Every character is 1 wide. */
 const measure = (text: string): number => Array.from(text).length
@@ -20,6 +20,38 @@ describe('wrapText', () => {
     expect(lines.length).toBeGreaterThan(1)
     expect(lines.join('')).toBe(text)
     for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(12)
+  })
+})
+
+describe('renderReceipt', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('ends right-hand text at the right margin without asking the canvas to align or measure it', async () => {
+    // Mobile Safari: canvas measureText / textAlign are wrong for Khmer. Page layout: 8 px a character.
+    const fillText = vi.fn<(text: string, x: number, y: number) => void>()
+    const ctx = { fillText, fillRect: vi.fn(), scale: vi.fn(), textAlign: '', measureText: () => ({ width: 0 }) }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['x'])))
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { width: measure(this.textContent ?? '') * 8 } as DOMRect
+    })
+
+    const date = '13 ធ្នូ 2026'
+    await renderReceipt({
+      fileName: 'INV-1',
+      businessName: 'Kiri',
+      businessLines: [],
+      title: 'វិក្កយបត្រ',
+      number: 'INV-1',
+      details: [{ label: 'កាលបរិច្ឆេទ', value: date }],
+      groups: [],
+      totals: [],
+    })
+
+    expect(ctx.textAlign).toBe('left')
+    const x = fillText.mock.calls.find(([text]) => text === date)![1]
+    expect(x + measure(date) * 8).toBeCloseTo(480 - 24, 5)
+    expect(document.querySelector('span')).toBeNull() // the measuring element is cleaned up
   })
 })
 

@@ -73,17 +73,42 @@ async function loadFonts(receipt: Receipt): Promise<void> {
   }
 }
 
+type Measure = (text: string, style: TextStyle) => number
+
+/**
+ * Measures text with the page's own layout. Mobile Safari gets the width of Khmer wrong on a
+ * canvas, which also breaks textAlign 'right' and 'center', so the canvas is never asked.
+ */
+function createMeasure(): { measure: Measure; dispose: () => void } {
+  const span = document.createElement('span')
+  span.setAttribute('aria-hidden', 'true')
+  span.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none'
+  document.body.appendChild(span)
+  const widths = new Map<string, number>()
+  return {
+    measure: (text, style) => {
+      const css = font(style)
+      const key = `${css}|${text}`
+      let width = widths.get(key)
+      if (width === undefined) {
+        span.style.font = css
+        span.textContent = text
+        width = span.getBoundingClientRect().width
+        widths.set(key, width)
+      }
+      return width
+    },
+    dispose: () => span.remove(),
+  }
+}
+
 type Draw = (ctx: CanvasRenderingContext2D) => void
 
 /** Lays the receipt out top to bottom; drawing waits until the height is known. */
-function layout(receipt: Receipt, measureCtx: CanvasRenderingContext2D): { height: number; draws: Draw[] } {
+function layout(receipt: Receipt, widthOf: Measure): { height: number; draws: Draw[] } {
   const draws: Draw[] = []
   let y = PAD
 
-  const widthOf = (value: string, style: TextStyle): number => {
-    measureCtx.font = font(style)
-    return measureCtx.measureText(value).width
-  }
   /** Draws wrapped text from `top` and returns its height. */
   const text = (
     value: string,
@@ -92,14 +117,17 @@ function layout(receipt: Receipt, measureCtx: CanvasRenderingContext2D): { heigh
     { x = PAD, width = INNER, align = 'left' }: { x?: number; width?: number; align?: 'left' | 'right' | 'center' } = {},
   ): number => {
     const height = lineHeight(style.size)
-    const lines = wrapText(value, width, (part) => widthOf(part, style))
-    const anchor = { left: x, right: x + width, center: x + width / 2 }[align]
+    const share = { left: 0, center: 0.5, right: 1 }[align] // of the free space, put before the line
+    const lines = wrapText(value, width, (part) => widthOf(part, style)).map((line) => ({
+      line,
+      left: x + (width - widthOf(line, style)) * share,
+    }))
     draws.push((ctx) => {
       ctx.font = font(style)
       ctx.fillStyle = style.color
-      ctx.textAlign = align
+      ctx.textAlign = 'left'
       ctx.textBaseline = 'alphabetic'
-      lines.forEach((line, index) => ctx.fillText(line, anchor, top + index * height + height * 0.7))
+      lines.forEach(({ line, left }, index) => ctx.fillText(line, left, top + index * height + height * 0.7))
     })
     return lines.length * height
   }
@@ -180,7 +208,14 @@ export async function renderReceipt(receipt: Receipt): Promise<Blob> {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas_unavailable')
 
-  const { height, draws } = layout(receipt, ctx)
+  const { measure, dispose } = createMeasure()
+  let height: number
+  let draws: Draw[]
+  try {
+    ;({ height, draws } = layout(receipt, measure))
+  } finally {
+    dispose()
+  }
   const scale = Math.min(SCALE, Math.sqrt(MAX_PIXELS / (WIDTH * height)))
   canvas.width = Math.floor(WIDTH * scale)
   canvas.height = Math.floor(height * scale)
