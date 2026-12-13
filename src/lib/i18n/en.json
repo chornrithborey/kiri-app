@@ -1009,7 +1009,11 @@
     "amount": "Amount"
   },
   "share": {
-    "copySummary": "Copy summary",
+    "copySummary": "Copy as text",
+    "copyImage": "Copy as image",
+    "shareImage": "Share image",
+    "shareFailed": "Could not share. Try again.",
+    "imageSaved": "Image saved to this device",
     "copied": "Copied, paste it into the chat",
     "copyFailed": "Could not copy. Try again.",
     "invoice": "Invoice",

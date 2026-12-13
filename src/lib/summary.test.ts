@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { invoiceSummaryText } from '@/features/invoices/invoiceSummary'
-import { poSummaryText } from '@/features/purchasing/poSummary'
-import { tripSummaryText, type TripSummaryInput } from '@/features/deliveries/tripSummary'
+import { invoiceReceipt, invoiceSummaryText } from '@/features/invoices/invoiceSummary'
+import { poReceipt, poSummaryText } from '@/features/purchasing/poSummary'
+import { tripReceipt, tripSummaryText, type TripSummaryInput } from '@/features/deliveries/tripSummary'
 import i18n from '@/lib/i18n'
 import type {
   LocalCustomer,
@@ -18,6 +18,14 @@ const en: SummaryContext = {
   language: 'en',
   localName: (item) => item.name_en,
 }
+
+const business = {
+  businessName: 'Kiri Materials',
+  address: 'Street 271, Phnom Penh',
+  phone: '023 111 222',
+  invoiceFooter: 'Thank you',
+}
+const noBusiness = { businessName: '', address: null, phone: null, invoiceFooter: null }
 
 const cement: LocalProduct = {
   id: 'p-cem',
@@ -95,7 +103,7 @@ describe('joinSections', () => {
 describe('invoice summary', () => {
   it('lists items, totals with the equivalent at the invoice rate, paid and balance', () => {
     const text = invoiceSummaryText(
-      { businessName: 'Kiri Materials', invoice, customer, lines, products: [cement, sand] },
+      { business, invoice, customer, lines, products: [cement, sand] },
       en,
     )
     expect(text).toBe(
@@ -123,17 +131,48 @@ describe('invoice summary', () => {
   })
 
   it('never mentions cost or margin', () => {
-    const text = invoiceSummaryText({ businessName: '', invoice, customer, lines, products: [cement, sand] }, en)
+    const text = invoiceSummaryText({ business: noBusiness, invoice, customer, lines, products: [cement, sand] }, en)
     expect(text).not.toMatch(/4\.7|cost|margin/i)
+  })
+
+  it('has the same figures on the receipt image, with the business details and footer', () => {
+    const receipt = invoiceReceipt({ business, invoice, customer, lines, products: [cement, sand] }, en)
+    expect(receipt).toMatchObject({
+      fileName: 'INV-1048',
+      businessLines: ['Street 271, Phnom Penh', '023 111 222'],
+      number: 'INV-1048',
+      footer: 'Thank you',
+      note: 'Note: Deliver before noon',
+    })
+    expect(receipt.status).toBeUndefined()
+    expect(receipt.groups[0]?.items).toEqual([
+      { name: 'Portland cement 50 kg', detail: '100 bag × $5.60', right: '$560.00' },
+      { name: 'River sand', detail: '1 m³ × $140.00', right: '$140.00' },
+    ])
+    expect(receipt.totals.map((row) => row.value)).toEqual([
+      '$700.00',
+      '−$10.00',
+      '$690.00',
+      '$200.00',
+      '$490.00',
+      '25 Dec 2026',
+    ])
+    expect(JSON.stringify(receipt)).not.toMatch(/4\.7|cost|margin/i)
+
+    const voided = { ...invoice, status: 'void' as const }
+    expect(invoiceReceipt({ business, invoice: voided, customer, lines, products: [cement, sand] }, en).status).toEqual({
+      text: 'Void',
+      tone: 'danger',
+    })
   })
 
   it('says paid in full, and marks a void invoice', () => {
     const paid = { ...invoice, status: 'paid' as const, paid_minor: 69_000, balance_minor: 0, note: null }
-    expect(invoiceSummaryText({ businessName: '', invoice: paid, customer, lines, products: [cement, sand] }, en)).toMatch(
+    expect(invoiceSummaryText({ business: noBusiness, invoice: paid, customer, lines, products: [cement, sand] }, en)).toMatch(
       /Paid in full$/,
     )
     const voided = { ...invoice, status: 'void' as const }
-    const text = invoiceSummaryText({ businessName: '', invoice: voided, customer, lines, products: [cement, sand] }, en)
+    const text = invoiceSummaryText({ business: noBusiness, invoice: voided, customer, lines, products: [cement, sand] }, en)
     expect(text).toContain('Invoice INV-1048 (Void)')
     expect(text).not.toContain('Balance due')
   })
@@ -144,7 +183,7 @@ describe('invoice summary', () => {
       language: 'km',
       localName: (item) => item.name_km ?? item.name_en,
     }
-    const text = invoiceSummaryText({ businessName: '', invoice, customer, lines, products: [cement, sand] }, km)
+    const text = invoiceSummaryText({ business: noBusiness, invoice, customer, lines, products: [cement, sand] }, km)
     expect(text).toContain('ស៊ីម៉ងត៍')
     expect(text).toContain('River sand') // no Khmer name: falls back to English
     expect(text).toContain(i18n.getFixedT('km')('invoices.total'))
@@ -196,7 +235,7 @@ describe('purchase order summary', () => {
   const products = new Map([[cement.id, cement]])
 
   it('lists what to deliver, prices, fees and total; not the landed unit cost', () => {
-    const text = poSummaryText({ businessName: 'Kiri Materials', po, supplier, products }, en)
+    const text = poSummaryText({ business, po, supplier, products }, en)
     expect(text).toBe(
       [
         'Kiri Materials',
@@ -230,9 +269,24 @@ describe('purchase order summary', () => {
       landed: null,
       lines: po.lines.map((l) => ({ ...l, qty_received: 150, unit_price_minor: null, line_total_minor: null, landed_unit_cost: null })),
     }
-    const text = poSummaryText({ businessName: '', po: hidden, supplier, products }, en)
+    const text = poSummaryText({ business: noBusiness, po: hidden, supplier, products }, en)
     expect(text).toContain('• Portland cement 50 kg: 200 bag (received 150)')
     expect(text).not.toMatch(/\$/)
+
+    const receipt = poReceipt({ business: noBusiness, po: hidden, supplier, products }, en)
+    expect(receipt.groups[0]?.items).toEqual([
+      { name: 'Portland cement 50 kg', detail: '(received 150)', right: '200 bag' },
+    ])
+    expect(receipt.totals).toEqual([])
+    expect(JSON.stringify(receipt)).not.toMatch(/\$/)
+  })
+
+  it('puts line totals on the right of the receipt image, without the landed unit cost', () => {
+    const receipt = poReceipt({ business, po, supplier, products }, en)
+    expect(receipt.groups[0]?.items).toEqual([
+      { name: 'Portland cement 50 kg', detail: '200 bag × $4.70', right: '$940.00' },
+    ])
+    expect(JSON.stringify(receipt)).not.toContain('4.95')
   })
 })
 
@@ -280,7 +334,7 @@ describe('trip summary', () => {
   const provinceName = (code: string): string => ({ PNH: 'Phnom Penh', KPT: 'Kampot' })[code] ?? code
 
   it('lists stops in drop-off order with place beside the name, invoice numbers above the load, and no money', () => {
-    const text = tripSummaryText({ trip, provinceName }, en)
+    const text = tripSummaryText({ business, trip, provinceName }, en)
     expect(text).toBe(
       [
         'Delivery DLV-212',
@@ -307,12 +361,25 @@ describe('trip summary', () => {
     expect(text).not.toContain('·')
   })
 
+  it('has one block per stop on the receipt image, quantities on the right and no money', () => {
+    const receipt = tripReceipt({ business, trip, provinceName }, en)
+    expect(receipt.groups).toEqual([
+      {
+        heading: '1. Chan Construction (Tuol Kork site, Phnom Penh) ✓',
+        lines: ['012 345 678', 'INV-1048'],
+        items: [{ name: 'Portland cement 50 kg', right: '100 bag' }],
+      },
+      { heading: '2. Sok Builder (Kampot)', lines: ['Pending number'], items: [{ name: 'River sand', right: '2 m³' }] },
+    ])
+    expect(JSON.stringify(receipt)).not.toMatch(/\$/)
+  })
+
   it('puts each product of a stop on its own line', () => {
     const mixed = {
       ...trip,
       lines: [...trip.lines, { ...trip.lines[1]!, line_id: 'l3', customer_id: 'c1', invoice_id: 'i1', invoice_number: 'INV-1048' }],
     }
-    expect(tripSummaryText({ trip: mixed, provinceName }, en)).toContain(
+    expect(tripSummaryText({ business, trip: mixed, provinceName }, en)).toContain(
       '   INV-1048\n   - Portland cement 50 kg: 100 bag\n   - River sand: 2 m³',
     )
   })

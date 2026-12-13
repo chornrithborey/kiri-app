@@ -14,7 +14,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, backTo, actions }: PageHeaderProps) {
   const { t } = useTranslation()
   return (
-    <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 pt-safe backdrop-blur">
+    <header className="sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-slate-200 bg-white/95 px-3 pt-safe md:gap-2 backdrop-blur">
       {backTo && (
         <Link
           to={backTo}
@@ -25,7 +25,7 @@ export function PageHeader({ title, backTo, actions }: PageHeaderProps) {
         </Link>
       )}
       <h1 className="min-w-0 flex-1 truncate px-1 text-xl font-semibold text-slate-900">{title}</h1>
-      <SyncBadge />
+      <SyncBadge compact={actions !== undefined} />
       {actions}
     </header>
   )

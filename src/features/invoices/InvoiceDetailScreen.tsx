@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
-import { CopyButton } from '@/components/CopyButton'
+import { CopyButtons } from '@/components/CopyButtons'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { Field } from '@/components/Field'
 import { MoneyText } from '@/components/MoneyText'
@@ -28,7 +28,7 @@ import {
 } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
 import { cn, newId } from '@/lib/utils'
-import { invoiceSummaryText } from './invoiceSummary'
+import { invoiceReceipt, invoiceSummaryText } from './invoiceSummary'
 import { InvoiceStatusBadge } from './InvoiceStatusBadge'
 import { PaymentFields, type PaymentDraft } from './PaymentFields'
 import { useInvoice } from './useInvoice'
@@ -84,19 +84,18 @@ export function InvoiceDetailScreen() {
     : null
   const tripShare = canSeeTripMoney && trip?.order ? trip.order.allocBaseCents : null
 
+  const summaryInput = { business: settings, invoice, customer, lines, products }
+  const summaryContext = { t, language: i18n.language, localName }
+
   return (
     <>
       <PageHeader
         title={invoice.number ?? t('invoices.pendingNumber')}
         backTo="/invoices"
         actions={
-          <CopyButton
-            getText={() =>
-              invoiceSummaryText(
-                { businessName: settings.businessName, invoice, customer, lines, products },
-                { t, language: i18n.language, localName },
-              )
-            }
+          <CopyButtons
+            getText={() => invoiceSummaryText(summaryInput, summaryContext)}
+            getReceipt={() => invoiceReceipt(summaryInput, summaryContext)}
           />
         }
       />

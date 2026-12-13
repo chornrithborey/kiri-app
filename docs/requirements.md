@@ -112,6 +112,7 @@ Permissions are enforced on the server (Row Level Security), not only hidden in 
 - FR-I13 Record payment: partial or full, in USD and/or KHR, with method. Status becomes Paid / Partial / Unpaid automatically.
 - FR-I14 Share / print invoice as PDF (Khmer and English). Later: send by Telegram (§12).
 - FR-I15 Invoices on a delivery cannot have lines changed after the delivery starts; corrections are made by credit note (later) or by Owner override with audit log.
+- FR-I16 Copy an invoice, purchase order or delivery for a chat, as text or as a receipt image, from the app bar. On phones the image can also be shared straight to another app (Telegram, Messenger). Works offline. Never shows cost or margin; a delivery shows no money.
 
 ## 7. Deliveries (trips)
 

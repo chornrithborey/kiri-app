@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useAuth, usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
-import { CopyButton } from '@/components/CopyButton'
+import { CopyButtons } from '@/components/CopyButtons'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { PageHeader } from '@/components/PageHeader'
 import { ProvincePicker } from '@/components/ProvincePicker'
@@ -29,7 +29,7 @@ import { formatWeight } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { EXPENSE_TONE, loadByProduct, moveItem } from './deliveryUtils'
 import { ExpenseSheet } from './ExpenseSheet'
-import { tripSummaryText } from './tripSummary'
+import { tripReceipt, tripSummaryText } from './tripSummary'
 import { useTrip } from './useTrip'
 
 /**
@@ -102,25 +102,25 @@ export function TripDetailScreen() {
   const arrow =
     'flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 disabled:opacity-40'
 
+  const summaryInput = {
+    business: settings,
+    trip,
+    provinceName: (code: string): string => {
+      const province = provinces?.get(code)
+      return province ? localName(province) : code
+    },
+  }
+  const summaryContext = { t, language: i18n.language, localName }
+
   return (
     <>
       <PageHeader
         title={delivery.number ?? t('deliveries.pendingNumber')}
         backTo="/deliveries"
         actions={
-          <CopyButton
-            getText={() =>
-              tripSummaryText(
-                {
-                  trip,
-                  provinceName: (code) => {
-                    const province = provinces?.get(code)
-                    return province ? localName(province) : code
-                  },
-                },
-                { t, language: i18n.language, localName },
-              )
-            }
+          <CopyButtons
+            getText={() => tripSummaryText(summaryInput, summaryContext)}
+            getReceipt={() => tripReceipt(summaryInput, summaryContext)}
           />
         }
       />

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useAuth, usePermissions } from '@/app/auth-context'
 import { BottomSheet } from '@/components/BottomSheet'
-import { CopyButton } from '@/components/CopyButton'
+import { CopyButtons } from '@/components/CopyButtons'
 import { MoneyText } from '@/components/MoneyText'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import { formatMoney, unitCostToCents, type Currency } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
 import { cn, newId } from '@/lib/utils'
 import { PaySupplierSheet } from './PaySupplierSheet'
-import { poSummaryText } from './poSummary'
+import { poReceipt, poSummaryText } from './poSummary'
 import { PoStatusBadge } from './PoStatusBadge'
 import { canReceive, outstanding } from './purchasingUtils'
 
@@ -99,19 +99,18 @@ export function PurchaseOrderDetailScreen() {
     }
   }
 
+  const summaryInput = { business: settings, po, supplier, products }
+  const summaryContext = { t, language: i18n.language, localName }
+
   return (
     <>
       <PageHeader
         title={po.number ?? t('purchasing.pendingNumber')}
         backTo={isDesktop ? undefined : '/purchasing'}
         actions={
-          <CopyButton
-            getText={() =>
-              poSummaryText(
-                { businessName: settings.businessName, po, supplier, products },
-                { t, language: i18n.language, localName },
-              )
-            }
+          <CopyButtons
+            getText={() => poSummaryText(summaryInput, summaryContext)}
+            getReceipt={() => poReceipt(summaryInput, summaryContext)}
           />
         }
       />
