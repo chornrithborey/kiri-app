@@ -562,6 +562,7 @@
   },
   "invoices": {
     "title": "Invoices",
+    "search": "Search number, customer or product",
     "new": "New invoice",
     "noAccess": "Invoices are not available for your role.",
     "noRate": "No exchange rate is set for this date. Ask the owner to set today's rate first.",
@@ -797,6 +798,7 @@
   },
   "deliveries": {
     "title": "Deliveries",
+    "search": "Search number or customer",
     "plan": "Plan delivery",
     "waiting_one": "{{count}} order waiting",
     "waiting_other": "{{count}} orders waiting",
@@ -954,6 +956,7 @@
   },
   "purchasing": {
     "title": "Purchasing",
+    "search": "Search number, supplier or product",
     "new": "New purchase order",
     "editDraft": "Edit draft",
     "pendingNumber": "New order",

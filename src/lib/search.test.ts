@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fold, looksLikePhone, searchCustomers, searchProducts, searchProvinces } from './search'
+import { fold, looksLikePhone, matchesDocument, searchCustomers, searchProducts, searchProvinces } from './search'
 
 const customers = [
   { name: 'Sok Builders', phone: '011 222 333', site: 'National Road 4' },
@@ -65,6 +65,35 @@ describe('searchProducts (FR-P5)', () => {
   })
   it('searches by Khmer name', () => {
     expect(searchProducts(products, 'ដែក').map((p) => p.sku)).toEqual(['STL-R12'])
+  })
+})
+
+describe('matchesDocument (FR-M8)', () => {
+  const invoice = {
+    numbers: ['INV-1042', 'DLV-217', null],
+    texts: ['ពូចាម\u200Bនៅត្រចេស', 'Sok Builders', 'Portland cement 50 kg', 'CEM-50', undefined],
+    phones: ['012 345 678', null],
+  }
+  it('finds the number in any way people type it', () => {
+    for (const query of ['INV-1042', 'inv1042', 'inv 1042', '1042', '១០៤២', 'dlv217', '  1042 ']) {
+      expect(matchesDocument(invoice, query), query).toBe(true)
+    }
+    expect(matchesDocument(invoice, 'INV-1043')).toBe(false)
+  })
+  it('finds Khmer names with or without invisible spaces', () => {
+    expect(matchesDocument(invoice, 'ពូចាមនៅ')).toBe(true)
+    expect(matchesDocument(invoice, 'ពូចាម\u200Bនៅ')).toBe(true)
+  })
+  it('needs every word, in any order', () => {
+    expect(matchesDocument(invoice, 'cement sok')).toBe(true)
+    expect(matchesDocument(invoice, 'cement chan')).toBe(false)
+  })
+  it('matches a phone number, but not a few digits of one', () => {
+    expect(matchesDocument(invoice, '012345')).toBe(true)
+    expect(matchesDocument(invoice, '345')).toBe(false)
+  })
+  it('an empty query matches everything', () => {
+    expect(matchesDocument(invoice, ' ')).toBe(true)
   })
 })
 

@@ -177,6 +177,7 @@ One **delivery (trip)** = one truck + one driver + one date, carrying **one or m
 - FR-M5 Chips instead of dropdowns for short choice lists (payment method, currency, truck, driver, date, expense category).
 - FR-M6 Touch targets ≥ 44 px; works one-handed; nothing hidden by the on-screen keyboard.
 - FR-M7 Installable to home screen; works offline (see NFR-1).
+- FR-M8 **Search on the invoice, purchase order and delivery lists**, offline: by document number (with or without `INV-`, Khmer digits too), customer or supplier name and phone, and product. Invoices are also found by trip number; trips by invoice number, truck, driver and destination. Starting a search looks through every status; trips include older and (owner, office) cancelled ones.
 
 ## 12. Out of scope for v1 (planned later)
 - Exact delivery location / map pins, route map, navigation links (the prototype has an earlier design that can be reused).

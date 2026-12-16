@@ -7,9 +7,12 @@ import { usePermissions } from '@/app/auth-context'
 import { Chips, type ChipOption } from '@/components/Chips'
 import { MoneyText } from '@/components/MoneyText'
 import { PageHeader } from '@/components/PageHeader'
+import { SearchInput } from '@/components/SearchInput'
 import { formatDate } from '@/lib/dates'
+import { purchaseOrderSearchIndex } from '@/lib/db/documentSearch'
 import { db } from '@/lib/db/schema'
 import { useIsDesktop } from '@/lib/hooks'
+import { matchesDocument } from '@/lib/search'
 import { cn } from '@/lib/utils'
 import { PoStatusBadge } from './PoStatusBadge'
 import { comparePurchaseOrders, matchesFilter, totalOwedCents, type PoFilter } from './purchasingUtils'
@@ -23,15 +26,31 @@ export function PurchasingLayout() {
   const { id: selectedId } = useParams()
   // Warehouse staff come here to receive; the office starts on everything.
   const [filter, setFilter] = useState<PoFilter>(canManagePurchasing ? 'all' : 'to_receive')
+  const [query, setQuery] = useState('')
+  const searching = query.trim() !== ''
 
   const orders = useLiveQuery(() => db.purchaseOrders.toArray())
   const suppliers = useLiveQuery(() => db.suppliers.toArray()) ?? []
+  // Only read when needed; null until then.
+  const index = useLiveQuery(async () => (searching ? await purchaseOrderSearchIndex() : null), [searching])
 
   if (!isDesktop && !onList) return <Outlet />
 
   const names = new Map(suppliers.map((s) => [s.id, s.name]))
-  const visible = (orders ?? []).filter((po) => matchesFilter(po, filter)).sort(comparePurchaseOrders)
+  const visible = (orders ?? [])
+    .filter((po) => matchesFilter(po, filter))
+    .filter((po) => {
+      const entry = index?.get(po.id)
+      return !searching || (entry != null && matchesDocument(entry, query))
+    })
+    .sort(comparePurchaseOrders)
   const owedCents = totalOwedCents(orders ?? [])
+
+  // A search looks through every status; the filter can still narrow it afterwards.
+  const search = (next: string): void => {
+    if (query.trim() === '' && next.trim() !== '') setFilter('all')
+    setQuery(next)
+  }
 
   const options: ChipOption<PoFilter>[] = [
     { value: 'all', label: t('common.all') },
@@ -63,6 +82,7 @@ export function PurchasingLayout() {
           }
         />
         <div className="flex flex-col gap-2 border-b border-slate-200 bg-white p-3">
+          {canReceiveGoods && <SearchInput value={query} onChange={search} label={t('purchasing.search')} />}
           <Chips variant="segmented" label={t('purchasing.filterLabel')} options={options} value={filter} onChange={setFilter} />
           {canManagePurchasing && owedCents > 0 && (
             <p className="text-sm text-slate-700">
@@ -74,12 +94,12 @@ export function PurchasingLayout() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {!canReceiveGoods ? (
             <p className="p-8 text-center text-slate-600">{t('purchasing.noAccess')}</p>
-          ) : orders === undefined ? (
+          ) : orders === undefined || (searching && !index) ? (
             <p role="status" className="p-8 text-center text-slate-600">
               {t('common.loading')}
             </p>
           ) : visible.length === 0 ? (
-            <p className="p-8 text-center text-slate-600">{t('purchasing.empty')}</p>
+            <p className="p-8 text-center text-slate-600">{searching ? t('common.noResults') : t('purchasing.empty')}</p>
           ) : (
             <ul className="divide-y divide-slate-200 bg-white">
               {visible.map((po) => (

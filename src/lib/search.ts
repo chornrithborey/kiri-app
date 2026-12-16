@@ -111,3 +111,47 @@ export function searchProvinces<T extends SearchableProvince>(
     (a, b) => Number(suggested.has(b.code)) - Number(suggested.has(a.code)) || a.sort - b.sort,
   )
 }
+
+/** What an invoice, purchase order or trip can be found by. */
+export interface SearchableDocument {
+  /** Document numbers and plates: also found without the dash ("inv1042"). */
+  numbers: (string | null | undefined)[]
+  texts: (string | null | undefined)[]
+  phones: (string | null | undefined)[]
+}
+
+/** Fewer digits than this mean a document number, not a phone number. */
+const MIN_PHONE_DIGITS = 6
+
+/**
+ * Khmer digits count as 0-9, and the invisible spaces some keyboards put between Khmer
+ * words are dropped: people cannot see why a name with them would not match.
+ */
+function foldDocumentText(text: string): string {
+  return fold(
+    text
+      .replace(/\u200B|\u200C|\u200D|\uFEFF/g, '')
+      .replace(/[\u17E0-\u17E9]/g, (digit) => String(digit.charCodeAt(0) - 0x17e0)),
+  )
+}
+
+/** Every word of the query must be found, in any order ("sok cement"). Empty matches all. */
+export function matchesDocument(document: SearchableDocument, query: string): boolean {
+  const q = foldDocumentText(query)
+  if (q === '') return true
+  const digits = digitsOnly(q)
+  if (
+    looksLikePhone(q) &&
+    digits.length >= MIN_PHONE_DIGITS &&
+    document.phones.some((phone) => phone && digitsOnly(foldDocumentText(phone)).includes(digits))
+  ) {
+    return true
+  }
+  const numbers = document.numbers.filter((n): n is string => Boolean(n)).map(foldDocumentText)
+  const haystack = [
+    ...numbers,
+    ...numbers.map((n) => n.replace(/[\s-]/g, '')),
+    ...document.texts.filter((text): text is string => Boolean(text)).map(foldDocumentText),
+  ]
+  return q.split(/\s+/).every((word) => haystack.some((text) => text.includes(word)))
+}

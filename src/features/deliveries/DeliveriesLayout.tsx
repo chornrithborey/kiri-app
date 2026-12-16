@@ -1,15 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useMatch, useParams } from 'react-router'
 import { usePermissions } from '@/app/auth-context'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { PageHeader } from '@/components/PageHeader'
+import { SearchInput } from '@/components/SearchInput'
 import { formatDate } from '@/lib/dates'
+import { deliverySearchIndex } from '@/lib/db/documentSearch'
 import { db, type DeliveryStatus, type LocalDelivery } from '@/lib/db/schema'
 import { loadTrip, waitingCount, type TripData } from '@/lib/db/trips'
 import { useIsDesktop, useLocalName } from '@/lib/hooks'
 import { formatMoney } from '@/lib/money'
+import { matchesDocument } from '@/lib/search'
 import { cn } from '@/lib/utils'
 import { compareDeliveries } from './deliveryUtils'
 
@@ -18,6 +22,8 @@ const BOARD: DeliveryStatus[] = ['scheduled', 'on_the_road', 'delivered']
 const RECENT_DELIVERED = 30
 /** Cancelled trips kept under the list for owner and office. */
 const RECENT_CANCELLED = 30
+/** Search looks through every trip but shows at most this many. */
+const MAX_RESULTS = 50
 
 /**
  * Trips (FR-D8): a list on phones, a board by status on desktop that follows the drivers
@@ -29,6 +35,24 @@ export function DeliveriesLayout() {
   const { canPlanDeliveries, canSeeTripMoney } = usePermissions()
   const onList = useMatch('/deliveries') != null
   const { id: selectedId } = useParams()
+
+  const [query, setQuery] = useState('')
+  const searching = query.trim() !== ''
+
+  const results = useLiveQuery(async () => {
+    if (query.trim() === '') return null
+    const index = await deliverySearchIndex()
+    const found = (await db.deliveries.toArray())
+      .filter((d) => canPlanDeliveries || d.status !== 'cancelled')
+      .filter((d) => {
+        const entry = index.get(d.id)
+        return entry != null && matchesDocument(entry, query)
+      })
+      .sort(compareDeliveries)
+      .slice(0, MAX_RESULTS)
+    const trips = await Promise.all(found.map((d) => loadTrip(d.id, { showMoney: canSeeTripMoney })))
+    return trips.filter((trip): trip is TripData => trip !== null)
+  }, [query, canPlanDeliveries, canSeeTripMoney])
 
   const data = useLiveQuery(async () => {
     const all = (await db.deliveries.toArray()).sort(compareDeliveries)
@@ -58,8 +82,11 @@ export function DeliveriesLayout() {
     <div className="flex h-full">
       <section className={cn('flex min-w-0 flex-col', board || !isDesktop ? 'flex-1' : 'w-80 shrink-0 border-r border-slate-200')}>
         <PageHeader title={t('deliveries.title')} />
+        <div className="border-b border-slate-200 bg-white p-3">
+          <SearchInput value={query} onChange={setQuery} label={t('deliveries.search')} />
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {canPlanDeliveries && (
+          {canPlanDeliveries && !searching && (
             <Link
               to="/deliveries/new"
               className="mb-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-base font-semibold text-white hover:bg-teal-800"
@@ -69,7 +96,23 @@ export function DeliveriesLayout() {
               {data != null && <span className="font-normal">· {t('deliveries.waiting', { count: data.waiting })}</span>}
             </Link>
           )}
-          {data === undefined ? (
+          {searching ? (
+            !results ? (
+              <p role="status" className="p-8 text-center text-slate-600">
+                {t('common.loading')}
+              </p>
+            ) : results.length === 0 ? (
+              <p className="p-8 text-center text-slate-600">{t('common.noResults')}</p>
+            ) : (
+              <ul className={cn('gap-3', board ? 'grid grid-cols-3 items-start' : 'flex flex-col')}>
+                {results.map((trip) => (
+                  <li key={trip.delivery.id}>
+                    <TripCard trip={trip} selected={trip.delivery.id === selectedId} showMoney={canSeeTripMoney} />
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : data === undefined ? (
             <p role="status" className="p-8 text-center text-slate-600">
               {t('common.loading')}
             </p>
@@ -106,7 +149,7 @@ export function DeliveriesLayout() {
               ))}
             </ul>
           )}
-          {cancelled.length > 0 && (
+          {!searching && cancelled.length > 0 && (
             <details className="mt-4">
               <summary className="flex min-h-11 cursor-pointer items-center rounded-xl bg-slate-100 px-4 text-base font-semibold text-slate-900">
                 {t('deliveries.status.cancelled')}

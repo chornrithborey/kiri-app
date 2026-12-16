@@ -7,9 +7,12 @@ import { usePermissions } from '@/app/auth-context'
 import { Chips, type ChipOption } from '@/components/Chips'
 import { MoneyText } from '@/components/MoneyText'
 import { PageHeader } from '@/components/PageHeader'
+import { SearchInput } from '@/components/SearchInput'
 import { formatDate } from '@/lib/dates'
+import { invoiceSearchIndex } from '@/lib/db/documentSearch'
 import { db, type InvoiceStatus } from '@/lib/db/schema'
 import { useIsDesktop } from '@/lib/hooks'
+import { matchesDocument } from '@/lib/search'
 import { cn } from '@/lib/utils'
 import { InvoiceStatusBadge } from './InvoiceStatusBadge'
 
@@ -23,6 +26,8 @@ export function InvoicesLayout() {
   const onList = useMatch('/invoices') != null
   const { id: selectedId } = useParams()
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
+  const searching = query.trim() !== ''
 
   const invoices = useLiveQuery(() => db.invoices.orderBy('invoice_date').reverse().toArray())
   const customers = useLiveQuery(() => db.customers.toArray()) ?? []
@@ -35,14 +40,26 @@ export function InvoicesLayout() {
     }
     return numbers
   })
+  // Only read when needed; null until then.
+  const index = useLiveQuery(async () => (searching ? await invoiceSearchIndex() : null), [searching])
 
   if (!isDesktop && !onList) return <Outlet />
 
   const names = new Map(customers.map((c) => [c.id, c.name]))
   const visible = (invoices ?? [])
     .filter((invoice) => filter === 'all' || invoice.status === filter)
+    .filter((invoice) => {
+      const entry = index?.get(invoice.id)
+      return !searching || (entry != null && matchesDocument(entry, query))
+    })
     // Newest first; unsynced invoices (no number yet) on top of their day.
     .sort((a, b) => b.invoice_date.localeCompare(a.invoice_date) || b.created_at.localeCompare(a.created_at))
+
+  // A search looks through every status; the filter can still narrow it afterwards.
+  const search = (next: string): void => {
+    if (query.trim() === '' && next.trim() !== '') setFilter('all')
+    setQuery(next)
+  }
 
   const options: ChipOption<Filter>[] = [
     { value: 'all', label: t('common.all') },
@@ -69,18 +86,19 @@ export function InvoicesLayout() {
             )
           }
         />
-        <div className="border-b border-slate-200 bg-white p-3">
+        <div className="flex flex-col gap-2 border-b border-slate-200 bg-white p-3">
+          {canUseInvoices && <SearchInput value={query} onChange={search} label={t('invoices.search')} />}
           <Chips variant="segmented" label={t('invoices.filter')} options={options} value={filter} onChange={setFilter} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {!canUseInvoices ? (
             <p className="p-8 text-center text-slate-600">{t('invoices.noAccess')}</p>
-          ) : invoices === undefined ? (
+          ) : invoices === undefined || (searching && !index) ? (
             <p role="status" className="p-8 text-center text-slate-600">
               {t('common.loading')}
             </p>
           ) : visible.length === 0 ? (
-            <p className="p-8 text-center text-slate-600">{t('invoices.empty')}</p>
+            <p className="p-8 text-center text-slate-600">{searching ? t('common.noResults') : t('invoices.empty')}</p>
           ) : (
             <ul className="divide-y divide-slate-200 bg-white">
               {visible.map((invoice) => (
