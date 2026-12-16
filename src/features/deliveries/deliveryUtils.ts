@@ -32,11 +32,14 @@ export function loadByProduct(
 
 const STATUS_ORDER: Record<DeliveryStatus, number> = { on_the_road: 0, scheduled: 1, delivered: 2, cancelled: 3 }
 
-/** On the road first, then scheduled by date, then delivered (latest first). */
+/** On the road first, then scheduled by date, then delivered and cancelled (latest first). */
 export function compareDeliveries(a: LocalDelivery, b: LocalDelivery): number {
   if (a.status !== b.status) return STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
   if (a.status === 'delivered') {
     return (b.delivered_at ?? b.delivery_date).localeCompare(a.delivered_at ?? a.delivery_date)
+  }
+  if (a.status === 'cancelled') {
+    return b.delivery_date.localeCompare(a.delivery_date) || b.created_at.localeCompare(a.created_at)
   }
   return a.delivery_date.localeCompare(b.delivery_date) || a.created_at.localeCompare(b.created_at)
 }

@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Package,
   PackageCheck,
+  PackageX,
   Receipt,
   Settings,
   TriangleAlert,
@@ -22,7 +23,7 @@ import { Dashboard } from '@/features/reports/Dashboard'
 import { TrendsCard } from '@/features/reports/TrendsCard'
 import { RateSheet } from '@/components/RateSheet'
 import { db } from '@/lib/db/schema'
-import { waitingInvoices } from '@/lib/db/trips'
+import { openFailures, waitingCount } from '@/lib/db/trips'
 import { useCurrentRate } from '@/lib/hooks'
 import { formatMoney } from '@/lib/money'
 
@@ -54,6 +55,7 @@ export function HomeScreen() {
     canManagePurchasing,
     canManageExpenses,
     canSeeReports,
+    canVoidInvoices,
   } = usePermissions()
   const [rateOpen, setRateOpen] = useState(false)
   const [rateKey, setRateKey] = useState(0)
@@ -63,10 +65,18 @@ export function HomeScreen() {
     low: await db.products.filter((p) => p.is_low).count(),
     customers: await db.customers.filter((c) => c.active).count(),
     trips: await db.deliveries.filter((d) => d.status === 'scheduled' || d.status === 'on_the_road').count(),
-    waiting: canPlanDeliveries ? (await waitingInvoices()).length : 0,
+    waiting: canPlanDeliveries ? await waitingCount() : 0,
     toReceive: canReceiveGoods ? (await db.purchaseOrders.toArray()).filter((po) => canReceive(po.status)).length : 0,
     owedCents: canManagePurchasing ? totalOwedCents(await db.purchaseOrders.toArray()) : 0,
   }), [canPlanDeliveries, canReceiveGoods, canManagePurchasing])
+  // Orders the customer cancelled on the road wait for the owner to void them (FR-D15).
+  // Paid ones cannot be voided yet, so they are not asked for here.
+  const toVoid = useLiveQuery(async () => {
+    if (!canVoidInvoices) return []
+    const cancelled = [...(await openFailures()).values()].filter((f) => f.outcome === 'cancelled')
+    const invoices = await db.invoices.bulkGet(cancelled.map((f) => f.invoice_id))
+    return cancelled.filter((_, index) => (invoices[index]?.paid_minor ?? 0) === 0)
+  }, [canVoidInvoices])
 
   return (
     <>
@@ -110,6 +120,23 @@ export function HomeScreen() {
             <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
           </Link>
         )}
+
+        {toVoid?.map((failure) => (
+          <Link
+            key={failure.id}
+            to={`/invoices/${failure.invoice_id}`}
+            className="flex min-h-14 items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-red-950"
+          >
+            <PackageX aria-hidden="true" className="size-6 shrink-0" />
+            <span className="flex-1 text-base font-medium">
+              {t('notDelivered.homeVoid', {
+                number: failure.invoice_number ?? t('invoices.pendingNumber'),
+                name: failure.customer_name,
+              })}
+            </span>
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+          </Link>
+        ))}
 
         {counts && counts.waiting > 0 && (
           <Link

@@ -274,6 +274,37 @@ export interface LocalTripLine {
   updated_at: string
 }
 
+export const FAILURE_REASONS = [
+  'not_there',
+  'cannot_reach',
+  'no_payment',
+  'wrong_goods',
+  'changed_mind',
+  'other',
+] as const
+export type FailureCause = (typeof FAILURE_REASONS)[number]
+/** retry: the order waits for another truck. cancelled: it waits for the owner to void it. */
+export type FailureOutcome = 'retry' | 'cancelled'
+
+/** Row of delivery_failure_list: an order that came back from a trip (FR-D14). No amounts. */
+export interface LocalDeliveryFailure {
+  id: string
+  delivery_id: string
+  invoice_id: string
+  invoice_number: string | null
+  customer_id: string
+  customer_name: string
+  outcome: FailureOutcome
+  reason: FailureCause
+  note: string | null
+  failed_at: string
+  failed_by_name: string | null
+  /** Set when it was a mistake and the order went back on the truck. */
+  undone_at: string | null
+  updated_at: string
+  pending?: 1
+}
+
 export interface LocalExpense {
   id: string
   expense_date: string
@@ -421,6 +452,8 @@ export type RpcName =
   | 'create_delivery'
   | 'set_delivery_status'
   | 'mark_stop_dropped'
+  | 'mark_not_delivered'
+  | 'undo_not_delivered'
   | 'reorder_stops'
   | 'set_delivery_destination'
   | 'add_trip_expense'
@@ -443,7 +476,7 @@ export type SyncedTable =
 
 /** Local rows a command created, removed again if the command is discarded. */
 export interface CreatedRows {
-  table: 'invoices' | 'invoiceLines' | 'payments' | 'deliveryStops' | 'tripLines' | 'expenses'
+  table: 'invoices' | 'invoiceLines' | 'payments' | 'deliveryStops' | 'tripLines' | 'expenses' | 'deliveryFailures'
   ids: string[]
 }
 
@@ -491,6 +524,7 @@ export class KiriDb extends Dexie {
   deliveries!: EntityTable<LocalDelivery, 'id'>
   deliveryStops!: EntityTable<LocalDeliveryStop, 'id'>
   tripLines!: EntityTable<LocalTripLine, 'line_id'>
+  deliveryFailures!: EntityTable<LocalDeliveryFailure, 'id'>
   expenses!: EntityTable<LocalExpense, 'id'>
   purchaseOrders!: EntityTable<LocalPurchaseOrder, 'id'>
   outbox!: Table<OutboxEntry, number, Omit<OutboxEntry, 'seq'>>
@@ -531,6 +565,9 @@ export class KiriDb extends Dexie {
     this.version(6)
       .stores({})
       .upgrade((tx) => tx.table('meta').delete('cursor:purchaseOrders'))
+    this.version(7).stores({
+      deliveryFailures: 'id, delivery_id, invoice_id',
+    })
   }
 }
 

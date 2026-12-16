@@ -2,6 +2,7 @@ import { summarizeTrip, type TripSummary } from '@/lib/trips'
 import {
   db,
   type LocalDelivery,
+  type LocalDeliveryFailure,
   type LocalDeliveryStop,
   type LocalExpense,
   type LocalInvoice,
@@ -14,10 +15,12 @@ import {
 export interface TripData {
   delivery: LocalDelivery
   truck: LocalTruck | null
-  /** In drop-off order. */
+  /** In drop-off order. Stops whose orders all came back are left out (cancelled trips keep theirs). */
   stops: LocalDeliveryStop[]
   /** Invoice lines on the truck (cancelled trips keep theirs for reading). */
   lines: LocalTripLine[]
+  /** Orders that came back from this trip, oldest first (FR-D14). */
+  failures: LocalDeliveryFailure[]
   /** Not removed, oldest first. */
   expenses: LocalExpense[]
   invoices: Map<string, LocalInvoice>
@@ -30,19 +33,30 @@ export interface TripOptions {
   showMoney: boolean
 }
 
-export async function loadTrip(deliveryId: string, { showMoney }: TripOptions): Promise<TripData | null> {
+export async function loadTrip(deliveryId: string, options: TripOptions): Promise<TripData | null> {
   const delivery = await db.deliveries.get(deliveryId)
   if (!delivery) return null
+  // A cancelled trip sold nothing, so it has no revenue or profit to show.
+  const showMoney = options.showMoney && delivery.status !== 'cancelled'
 
-  const [truck, stops, allLines, allExpenses] = await Promise.all([
+  const [truck, allStops, allLines, allExpenses, allFailures] = await Promise.all([
     db.trucks.get(delivery.truck_id),
     db.deliveryStops.where('delivery_id').equals(deliveryId).sortBy('seq'),
     db.tripLines.where('delivery_id').equals(deliveryId).toArray(),
     db.expenses.where('delivery_id').equals(deliveryId).toArray(),
+    db.deliveryFailures.where('delivery_id').equals(deliveryId).sortBy('failed_at'),
   ])
   const lines = allLines
     .filter((line) => line.active || delivery.status === 'cancelled')
     .sort((a, b) => a.invoice_id.localeCompare(b.invoice_id) || a.sort - b.sort)
+  const failures = allFailures.filter((failure) => failure.undone_at == null)
+  const loaded = new Set(lines.map((line) => line.customer_id))
+  const cameBack = new Set(failures.map((failure) => failure.customer_id))
+  // An order can also have been taken off by hand, leaving a stop with nothing to drop.
+  const emptied = new Set(allLines.filter((line) => !line.active).map((line) => line.customer_id))
+  const stops = allStops.filter(
+    (stop) => loaded.has(stop.customer_id) || !(cameBack.has(stop.customer_id) || emptied.has(stop.customer_id)),
+  )
   const expenses = allExpenses
     .filter((expense) => expense.deleted_at == null)
     .sort((a, b) => a.expense_date.localeCompare(b.expense_date) || a.updated_at.localeCompare(b.updated_at))
@@ -77,7 +91,7 @@ export async function loadTrip(deliveryId: string, { showMoney }: TripOptions): 
     tripCost,
   )
 
-  return { delivery, truck: truck ?? null, stops, lines, expenses, invoices, products, summary }
+  return { delivery, truck: truck ?? null, stops, lines, failures, expenses, invoices, products, summary }
 }
 
 /** The trip an invoice rides on, if any (an invoice is on at most one active trip). */
@@ -105,4 +119,26 @@ export async function waitingInvoices(): Promise<LocalInvoice[]> {
   return invoices.sort(
     (a, b) => a.invoice_date.localeCompare(b.invoice_date) || a.created_at.localeCompare(b.created_at),
   )
+}
+
+/**
+ * Orders that came back and are not settled yet: the latest report per invoice, unless the
+ * invoice was voided or is on a truck again (FR-D15).
+ */
+export async function openFailures(): Promise<Map<string, LocalDeliveryFailure>> {
+  const reports = (await db.deliveryFailures.filter((f) => f.undone_at == null).toArray()).sort((a, b) =>
+    a.failed_at.localeCompare(b.failed_at),
+  )
+  const latest = new Map(reports.map((failure) => [failure.invoice_id, failure]))
+  for (const invoiceId of latest.keys()) {
+    const invoice = await db.invoices.get(invoiceId)
+    if (invoice?.status === 'void' || (await deliveryOfInvoice(invoiceId))) latest.delete(invoiceId)
+  }
+  return latest
+}
+
+/** Orders to plan on a truck; those the customer cancelled wait for the owner instead. */
+export async function waitingCount(): Promise<number> {
+  const [waiting, failures] = await Promise.all([waitingInvoices(), openFailures()])
+  return waiting.filter((invoice) => failures.get(invoice.id)?.outcome !== 'cancelled').length
 }

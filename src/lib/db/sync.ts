@@ -7,6 +7,7 @@ import {
   type LocalCustomer,
   type LocalCustomerBalance,
   type LocalDelivery,
+  type LocalDeliveryFailure,
   type LocalDeliveryStop,
   type LocalExpense,
   type LocalInvoice,
@@ -247,6 +248,22 @@ const mapTripLine = (r: Row): LocalTripLine => ({
   sort: num(r.sort),
   active: bool(r.active),
   unit_cost: numOrNull(r.unit_cost),
+  updated_at: str(r.updated_at),
+})
+
+const mapDeliveryFailure = (r: Row): LocalDeliveryFailure => ({
+  id: str(r.id),
+  delivery_id: str(r.delivery_id),
+  invoice_id: str(r.invoice_id),
+  invoice_number: strOrNull(r.invoice_number),
+  customer_id: str(r.customer_id),
+  customer_name: str(r.customer_name ?? ''),
+  outcome: r.outcome as LocalDeliveryFailure['outcome'],
+  reason: r.reason as LocalDeliveryFailure['reason'],
+  note: strOrNull(r.note),
+  failed_at: str(r.failed_at),
+  failed_by_name: strOrNull(r.failed_by_name),
+  undone_at: strOrNull(r.undone_at),
   updated_at: str(r.updated_at),
 })
 
@@ -497,6 +514,17 @@ const PULLS: PullSpec<unknown>[] = [
     idColumn: 'id',
     save: (rows) => db.purchaseOrders.bulkPut(rows),
     map: mapPurchaseOrder,
+  }),
+  spec<LocalDeliveryFailure>({
+    key: 'deliveryFailures',
+    source: 'delivery_failure_list',
+    columns:
+      'id,delivery_id,invoice_id,invoice_number,customer_id,customer_name,outcome,reason,note,' +
+      'failed_at,failed_by_name,undone_at,updated_at',
+    cursorColumn: 'updated_at',
+    idColumn: 'id',
+    save: (rows) => db.deliveryFailures.bulkPut(rows),
+    map: mapDeliveryFailure,
   }),
   // No cursor: balances are derived, so the whole (small) list is replaced on every pull.
   spec<LocalCustomerBalance>({

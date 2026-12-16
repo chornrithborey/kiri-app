@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useMatch, useParams } from 'react-router'
 import { usePermissions } from '@/app/auth-context'
 import { DeliveryStatusBadge } from '@/components/DeliveryStatusBadge'
 import { PageHeader } from '@/components/PageHeader'
 import { formatDate } from '@/lib/dates'
-import { db, type DeliveryStatus } from '@/lib/db/schema'
-import { loadTrip, waitingInvoices, type TripData } from '@/lib/db/trips'
+import { db, type DeliveryStatus, type LocalDelivery } from '@/lib/db/schema'
+import { loadTrip, waitingCount, type TripData } from '@/lib/db/trips'
 import { useIsDesktop, useLocalName } from '@/lib/hooks'
 import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,8 @@ import { compareDeliveries } from './deliveryUtils'
 const BOARD: DeliveryStatus[] = ['scheduled', 'on_the_road', 'delivered']
 /** Delivered trips kept on the board and list. */
 const RECENT_DELIVERED = 30
+/** Cancelled trips kept under the list for owner and office. */
+const RECENT_CANCELLED = 30
 
 /**
  * Trips (FR-D8): a list on phones, a board by status on desktop that follows the drivers
@@ -29,21 +31,27 @@ export function DeliveriesLayout() {
   const { id: selectedId } = useParams()
 
   const data = useLiveQuery(async () => {
-    const all = (await db.deliveries.toArray()).filter((d) => d.status !== 'cancelled').sort(compareDeliveries)
-    const open = all.filter((d) => d.status !== 'delivered')
+    const all = (await db.deliveries.toArray()).sort(compareDeliveries)
+    const open = all.filter((d) => d.status === 'scheduled' || d.status === 'on_the_road')
     const delivered = all.filter((d) => d.status === 'delivered').slice(0, RECENT_DELIVERED)
-    const trips = await Promise.all(
-      [...open, ...delivered].map((d) => loadTrip(d.id, { showMoney: canSeeTripMoney })),
-    )
+    const cancelled = canPlanDeliveries
+      ? all.filter((d) => d.status === 'cancelled').slice(0, RECENT_CANCELLED)
+      : []
+    const load = async (deliveries: LocalDelivery[]): Promise<TripData[]> => {
+      const trips = await Promise.all(deliveries.map((d) => loadTrip(d.id, { showMoney: canSeeTripMoney })))
+      return trips.filter((trip): trip is TripData => trip !== null)
+    }
     return {
-      trips: trips.filter((trip): trip is TripData => trip !== null),
-      waiting: canPlanDeliveries ? (await waitingInvoices()).length : 0,
+      trips: await load([...open, ...delivered]),
+      cancelled: await load(cancelled),
+      waiting: canPlanDeliveries ? await waitingCount() : 0,
     }
   }, [canSeeTripMoney, canPlanDeliveries])
 
   if (!isDesktop && !onList) return <Outlet />
 
   const trips = data?.trips ?? []
+  const cancelled = data?.cancelled ?? []
   const board = isDesktop && onList
 
   return (
@@ -97,6 +105,22 @@ export function DeliveriesLayout() {
                 </li>
               ))}
             </ul>
+          )}
+          {cancelled.length > 0 && (
+            <details className="mt-4">
+              <summary className="flex min-h-11 cursor-pointer items-center rounded-xl bg-slate-100 px-4 text-base font-semibold text-slate-900">
+                {t('deliveries.status.cancelled')}
+                <span className="ml-1 font-normal text-slate-600">· {cancelled.length}</span>
+                <ChevronDown aria-hidden="true" className="ml-auto size-5" />
+              </summary>
+              <ul className={cn('mt-3 gap-3', board ? 'grid grid-cols-3 items-start' : 'flex flex-col')}>
+                {cancelled.map((trip) => (
+                  <li key={trip.delivery.id}>
+                    <TripCard trip={trip} selected={trip.delivery.id === selectedId} showMoney={false} />
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </div>
       </section>

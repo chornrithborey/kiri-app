@@ -20,7 +20,7 @@ export interface AuditEntry {
 export const AUDIT_GROUPS = {
   sales: ['invoices', 'invoice_lines', 'payments', 'customers'],
   stock: ['products', 'stock_movements'],
-  deliveries: ['deliveries', 'delivery_invoices', 'delivery_stops', 'expenses', 'trucks'],
+  deliveries: ['deliveries', 'delivery_invoices', 'delivery_stops', 'delivery_failures', 'expenses', 'trucks'],
   purchasing: ['purchase_orders', 'po_lines', 'po_landed_costs', 'goods_receipts', 'receipt_lines', 'supplier_payments', 'suppliers'],
   settings: ['app_settings', 'exchange_rates', 'profiles'],
 } as const satisfies Record<string, readonly string[]>

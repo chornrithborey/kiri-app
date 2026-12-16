@@ -8,9 +8,11 @@ import { rateOn } from '../rates'
 import {
   db,
   TRIP_EXPENSE_CATEGORIES,
+  FAILURE_REASONS,
   type AppRole,
   type DeliveryStatus,
   type LocalDelivery,
+  type LocalDeliveryFailure,
   type LocalDeliveryStop,
   type LocalExpense,
   type LocalTripLine,
@@ -272,10 +274,12 @@ export async function setDeliveryStatus(
             pending: 1,
           })
         }
+        // Stops whose orders all came back stay open: nothing was dropped there.
+        const loaded = new Set(lines.map((line) => line.customer_id))
         await db.deliveryStops
           .where('delivery_id')
           .equals(deliveryId)
-          .filter((s) => s.dropped_at == null)
+          .filter((s) => s.dropped_at == null && loaded.has(s.customer_id))
           .modify({ dropped_at: now })
         await db.deliveries.update(deliveryId, { status, delivered_at: now, pending: 1 })
       }
@@ -322,15 +326,132 @@ export async function markStopDropped(stopId: string, dropped: boolean, actor: A
 }
 
 // ---------------------------------------------------------------------------
+// mark_not_delivered / undo_not_delivered (FR-D14) — only while on the road
+// ---------------------------------------------------------------------------
+export const notDeliveredSchema = z
+  .object({
+    id: z.uuid(),
+    delivery_id: z.uuid(),
+    invoice_id: z.uuid(),
+    outcome: z.enum(['retry', 'cancelled']),
+    reason: z.enum(FAILURE_REASONS),
+    note: z.string().trim().max(200).nullable(),
+  })
+  .refine((v) => v.reason !== 'other' || Boolean(v.note), { message: 'reason_required' })
+export type NotDeliveredInput = z.infer<typeof notDeliveredSchema>
+
+/**
+ * Take an order off the trip because it could not be dropped off. It waits for another truck,
+ * or for the owner to void it. Stock is untouched: the goods never left it in the books, and
+ * they stay reserved.
+ */
+export async function markNotDelivered(
+  input: NotDeliveredInput,
+  actor: Actor & { name?: string | null },
+): Promise<void> {
+  const payload = notDeliveredSchema.parse(input)
+  const key = newId()
+  const now = new Date().toISOString()
+
+  await db.transaction('rw', [db.deliveries, db.tripLines, db.deliveryStops, db.deliveryFailures, db.outbox], async () => {
+    const delivery = await getDelivery(payload.delivery_id)
+    assertCanRun(actor, delivery)
+    if (delivery.status !== 'on_the_road') throw new Error('trip_not_on_the_road')
+
+    const riding = await db.tripLines
+      .where('invoice_id')
+      .equals(payload.invoice_id)
+      .filter((l) => l.active && l.delivery_id === delivery.id)
+      .toArray()
+    const first = riding[0]
+    if (!first) throw new Error('invoice_not_on_trip')
+    const stop = await db.deliveryStops
+      .where('delivery_id')
+      .equals(delivery.id)
+      .filter((s) => s.customer_id === first.customer_id)
+      .first()
+
+    for (const line of riding) await db.tripLines.update(line.line_id, { active: false })
+    const failure: LocalDeliveryFailure = {
+      ...payload,
+      invoice_number: first.invoice_number,
+      customer_id: first.customer_id,
+      customer_name: stop?.customer_name ?? '',
+      failed_at: now,
+      failed_by_name: actor.name ?? null,
+      undone_at: null,
+      updated_at: now,
+      pending: 1,
+    }
+    await db.deliveryFailures.put(failure)
+
+    await enqueue({
+      id: key,
+      rpc: 'mark_not_delivered',
+      args: { p_idempotency_key: key, p_payload: { ...payload, failed_at: now } },
+      table: 'deliveries',
+      rowId: delivery.id,
+      created: false,
+      label: failure.customer_name || label(delivery),
+      createdRows: [{ table: 'deliveryFailures', ids: [failure.id] }],
+    })
+  })
+  void syncNow()
+}
+
+/** Put an order reported by mistake back on the truck. */
+export async function undoNotDelivered(failureId: string, actor: Actor): Promise<void> {
+  const now = new Date().toISOString()
+
+  await db.transaction('rw', [db.deliveries, db.tripLines, db.deliveryFailures, db.invoices, db.outbox], async () => {
+    const failure = await db.deliveryFailures.get(failureId)
+    if (!failure) throw new Error('delivery_not_found')
+    const delivery = await getDelivery(failure.delivery_id)
+    assertCanRun(actor, delivery)
+    if (failure.undone_at != null) return
+    if (delivery.status !== 'on_the_road') throw new Error('trip_not_on_the_road')
+    if ((await db.invoices.get(failure.invoice_id))?.status === 'void') throw new Error('invoice_void')
+
+    const lines = await db.tripLines.where('invoice_id').equals(failure.invoice_id).toArray()
+    if (lines.some((l) => l.active || l.delivery_id !== delivery.id)) throw new Error('invoice_on_delivery')
+    for (const line of lines) await db.tripLines.update(line.line_id, { active: true })
+    await db.deliveryFailures.update(failureId, { undone_at: now, pending: 1 })
+
+    await enqueue({
+      id: newId(), // undoing twice is a no-op on the server
+      rpc: 'undo_not_delivered',
+      args: { p_failure_id: failureId },
+      table: 'deliveries',
+      rowId: delivery.id,
+      created: false,
+      label: failure.customer_name || label(delivery),
+    })
+  })
+  void syncNow()
+}
+
+// ---------------------------------------------------------------------------
 // reorder_stops (FR-D5)
 // ---------------------------------------------------------------------------
-export async function reorderStops(deliveryId: string, customerIds: string[], actor: Actor): Promise<void> {
-  await db.transaction('rw', [db.deliveries, db.deliveryStops, db.outbox], async () => {
+export async function reorderStops(deliveryId: string, shownIds: string[], actor: Actor): Promise<void> {
+  await db.transaction('rw', [db.deliveries, db.deliveryStops, db.tripLines, db.outbox], async () => {
     const delivery = await getDelivery(deliveryId)
     assertCanRun(actor, delivery)
     if (delivery.status !== 'scheduled' && delivery.status !== 'on_the_road') throw new Error('delivery_closed')
 
     const stops = await db.deliveryStops.where('delivery_id').equals(deliveryId).toArray()
+    // Stops whose orders all came back are not on the screen; the server wants every stop, so
+    // they go last.
+    const loaded = new Set(
+      (await db.tripLines.where('delivery_id').equals(deliveryId).filter((l) => l.active).toArray()).map(
+        (line) => line.customer_id,
+      ),
+    )
+    const hidden = stops
+      .sort((a, b) => a.seq - b.seq)
+      .map((s) => s.customer_id)
+      .filter((id) => !loaded.has(id) && !shownIds.includes(id))
+    const customerIds = [...shownIds, ...hidden]
     const order = new Map(customerIds.map((id, index) => [id, index + 1]))
     if (order.size !== customerIds.length || order.size !== stops.length
         || stops.some((s) => !order.has(s.customer_id))) {

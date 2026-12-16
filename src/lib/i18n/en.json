@@ -304,6 +304,7 @@
       "stock_movements": "Stock movement",
       "deliveries": "Delivery",
       "delivery_invoices": "Order on a trip",
+      "delivery_failures": "Not delivered",
       "delivery_stops": "Drop-off",
       "expenses": "Expense",
       "trucks": "Truck",
@@ -431,6 +432,8 @@
       "void_invoice": "Void invoice",
       "create_delivery": "Delivery",
       "set_delivery_status": "Trip status",
+      "mark_not_delivered": "Not delivered",
+      "undo_not_delivered": "Put back on truck",
       "mark_stop_dropped": "Drop-off",
       "reorder_stops": "Stop order",
       "set_delivery_destination": "Trip destination",
@@ -521,9 +524,10 @@
     "no_invoices": "Choose at least one order.",
     "invalid_delivery": "The delivery details are not valid.",
     "invoice_on_delivery": "The order is already on a truck.",
+    "invoice_not_on_trip": "The order is not on this trip any more.",
     "invalid_stops": "The stops do not match the orders on the truck.",
     "invalid_status_change": "The trip cannot change to that status.",
-    "trip_not_on_the_road": "Start the trip before marking drop-offs.",
+    "trip_not_on_the_road": "The trip is not on the road.",
     "delivery_closed": "The trip is closed and cannot be changed.",
     "delivery_started": "The truck has already left; the trip cannot be cancelled.",
     "invalid_expense": "The expense is not valid.",
@@ -891,6 +895,45 @@
     "otherDate": "Other date…",
     "pickDate": "Delivery date",
     "pastTripHint": "Past trip: its planned costs are dated {{date}} and use that day's exchange rate."
+  },
+  "notDelivered": {
+    "title": "Not delivered",
+    "markAt": "Not delivered: {{name}}",
+    "whichOrders": "Which orders?",
+    "outcomeLabel": "What happens next?",
+    "outcome": {
+      "retry": "Deliver later",
+      "cancelled": "Customer cancelled"
+    },
+    "outcomeHint": {
+      "retry": "The order goes back to waiting for a truck and its stock stays reserved.",
+      "cancelled": "The order comes off this trip. The owner is asked to void the invoice."
+    },
+    "reasonLabel": "Why?",
+    "reason": {
+      "not_there": "Nobody there",
+      "cannot_reach": "Could not get there",
+      "no_payment": "Payment not ready",
+      "wrong_goods": "Wrong or damaged goods",
+      "changed_mind": "Does not want it",
+      "other": "Other"
+    },
+    "note": "Note",
+    "save": "Save · take off this trip",
+    "undo": "Put back",
+    "undoAt": "Put back on the truck: {{name}}",
+    "bringBack": "These goods are still in stock. Bring them back to the warehouse; no stock adjustment is needed.",
+    "nothingLeft": "No order was delivered. The trip is closed and no stock is taken out.",
+    "staysInStock_one": "{{count}} order was not delivered and stays in stock.",
+    "staysInStock_other": "{{count}} orders were not delivered and stay in stock.",
+    "planTag": {
+      "retry": "Not delivered last time",
+      "cancelled": "Customer cancelled"
+    },
+    "homeVoid": "{{number}} · {{name}} cancelled. Void the invoice.",
+    "ownerVoid": "Void the invoice if the customer does not want it any more. This frees its stock.",
+    "askOwner": "Only the owner can void this invoice.",
+    "paidCannotVoid": "This invoice has a payment, so it cannot be voided. Its stock stays reserved."
   },
   "suppliers": {
     "pick": "Choose supplier",

@@ -89,7 +89,7 @@ select is(
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'v'
       and not coalesce(c.reloptions @> array['security_invoker=true'], false)),
-  'customer_balances, delivery_list, delivery_load, delivery_profit, delivery_stop_details, '
+  'customer_balances, delivery_failure_list, delivery_list, delivery_load, delivery_profit, delivery_stop_details, '
     || 'invoice_line_details, invoice_trip_allocation, pnl_daily, po_list, product_stock, report_lines',
   'the definer-rights views are exactly the reviewed ones');
 

@@ -205,6 +205,10 @@ Index: `lower(name)`, `regexp_replace(phone,'\D','','g')` for search.
 **delivery_stops**
 | id | delivery_id | customer_id | seq int | dropped_at timestamptz null | dropped_by uuid |
 
+**delivery_failures** – orders that came back from a trip (FR-D14); read through `delivery_failure_list`
+| id | delivery_id | invoice_id | outcome 'retry' / 'cancelled' | reason | note (required for 'other') | failed_at | created_by | undone_at, undone_by null |
+Reporting sets `delivery_invoices.active = false`; undoing sets it back. At most one report per order and trip is not undone.
+
 **expenses** – trip and overhead
 | column | type | notes |
 |---|---|---|
@@ -343,6 +347,7 @@ ceil((2 × reorder_level − available) / unit_step) × unit_step     -- unit_st
 | `reorder_stops(p_delivery_id, p_customer_ids uuid[])` | owner, office, driver(own) | |
 | `set_delivery_status(p_delivery_id, p_status)` | owner, office, driver(own) | enforces scheduled→on_the_road→delivered; **on delivered: posts sale stock movements at current avg cost and releases reservations** |
 | `mark_stop_dropped(p_stop_id, p_dropped bool)` | driver(own), office | |
+| `mark_not_delivered(p_idempotency_key, p_payload)` / `undo_not_delivered(p_failure_id)` | owner, office, driver(own) | only on the road; takes the order off the trip / puts it back; no stock movement, reservation kept |
 | `add_trip_expense(p_idempotency_key, p_payload)` / `delete_expense(p_id)` | driver(own trip), office, owner | |
 | `create_purchase_order(p_idempotency_key, p_payload)` / `send_purchase_order(p_id)` | owner, office | |
 | `receive_goods(p_idempotency_key, p_po_id, p_lines jsonb, p_short_action short_action default null)` | owner, office, warehouse | stock movements, landed cost, avg cost; if short: back-order (status partially_received) or close short (qty_cancelled, status closed_short, amount owed reduced) |

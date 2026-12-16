@@ -129,6 +129,74 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"delivery_failures": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"delivery_id": string,"failed_at": string,"id": string,"invoice_id": string,"note": string | null,"outcome": string,"reason": string,"undone_at": string | null,"undone_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id": string,"failed_at"?: string,"id"?: string,"invoice_id": string,"note"?: string | null,"outcome": string,"reason": string,"undone_at"?: string | null,"undone_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id"?: string,"failed_at"?: string,"id"?: string,"invoice_id"?: string,"note"?: string | null,"outcome"?: string,"reason"?: string,"undone_at"?: string | null,"undone_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_failures_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_profit"
+      referencedColumns: ["delivery_id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_balances"
+      referencedColumns: ["invoice_id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_summaries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
+    },{
+      foreignKeyName: "delivery_failures_undone_by_fkey"
+      columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"delivery_invoices": {
                   Row: {
                     "active": boolean,"created_at": string,"delivery_id": string,"id": string,"invoice_id": string,"updated_at": string
@@ -794,6 +862,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"delivery_failure_list": {
+                  Row: {
+                    "customer_id": string,"customer_name": string,"delivery_id": string,"failed_at": string,"failed_by_name": string | null,"id": string,"invoice_id": string,"invoice_number": string,"note": string | null,"outcome": string,"reason": string,"undone_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_profit"
+      referencedColumns: ["delivery_id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_balances"
+      referencedColumns: ["invoice_id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_summaries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_failures_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "report_lines"
+      referencedColumns: ["invoice_id"]
+    },{
+      foreignKeyName: "invoices_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"delivery_list": {
                   Row: {
                     "created_at": string,"created_by": string | null,"delivered_at": string | null,"delivery_date": string,"destination_province": string | null,"driver_id": string,"driver_name": string,"id": string,"number": string,"started_at": string | null,"status": Database["public"]['Enums']["delivery_status"],"truck_id": string,"updated_at": string
@@ -1268,6 +1392,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"mark_not_delivered":
+{ Args: { "p_idempotency_key": string,"p_payload": Json }; Returns: Json
+                           },
 "mark_stop_dropped":
 { Args: { "p_at"?: string,"p_dropped": boolean,"p_stop_id": string }; Returns: Json
                            },
@@ -1350,6 +1477,9 @@ isOneToOne: false
                            },
 "to_base_cents":
 { Args: { "p_amount_minor": number,"p_currency": Database["public"]['Enums']["currency_code"],"p_rate": number }; Returns: number
+                           },
+"undo_not_delivered":
+{ Args: { "p_failure_id": string }; Returns: Json
                            },
 "upsert_customer":
 { Args: { "p_idempotency_key": string,"p_payload": Json }; Returns: Json

@@ -15,7 +15,8 @@ import { Input } from '@/components/ui/input'
 import { businessToday, formatDate } from '@/lib/dates'
 import { recordPayment, voidInvoice } from '@/lib/db/commands/invoices'
 import { rateOn } from '@/lib/db/rates'
-import { deliveryOfInvoice, loadTrip } from '@/lib/db/trips'
+import { deliveryOfInvoice, loadTrip, openFailures } from '@/lib/db/trips'
+import { db } from '@/lib/db/schema'
 import type { LocalInvoice, LocalInvoiceLine, LocalPayment } from '@/lib/db/schema'
 import { useLocalName, useSettings } from '@/lib/hooks'
 import {
@@ -27,6 +28,7 @@ import {
   type Currency,
 } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
+import { failureReason } from '@/lib/trips'
 import { cn, newId } from '@/lib/utils'
 import { invoiceReceipt, invoiceSummaryText } from './invoiceSummary'
 import { InvoiceStatusBadge } from './InvoiceStatusBadge'
@@ -49,6 +51,12 @@ export function InvoiceDetailScreen() {
     const loaded = await loadTrip(delivery.id, { showMoney: canSeeTripMoney })
     return { delivery, order: loaded?.summary.orders.find((order) => order.invoiceId === id) ?? null }
   }, [id, canSeeTripMoney])
+  // It came back from a trip and is neither void nor on another truck (FR-D15).
+  const failure = useLiveQuery(async () => {
+    const open = id ? (await openFailures()).get(id) : undefined
+    if (!open) return null
+    return { ...open, trip: (await db.deliveries.get(open.delivery_id)) ?? null }
+  }, [id])
   const [paying, setPaying] = useState(false)
   const [voiding, setVoiding] = useState(false)
 
@@ -125,6 +133,43 @@ export function InvoiceDetailScreen() {
             !isVoid &&
             !invoice.is_opening &&
             trip === null && <p className="mt-2 text-sm text-slate-600">{t('invoices.waitingForTruck')}</p>
+          )}
+          {failure && !isVoid && (
+            <div
+              className={cn(
+                'mt-2 rounded-xl p-3 text-sm',
+                failure.outcome === 'cancelled' ? 'bg-red-50 text-red-900' : 'bg-amber-100 text-amber-950',
+              )}
+            >
+              <p className="font-semibold">
+                {t(`notDelivered.planTag.${failure.outcome}`)} · {failureReason(failure, t)}
+              </p>
+              <p>
+                {[
+                  failure.trip?.number,
+                  formatDate(businessToday(new Date(failure.failed_at)), i18n.language),
+                  failure.failed_by_name,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {failure.outcome === 'cancelled' && (
+                <p className="mt-1">
+                  {t(
+                    payments.length > 0
+                      ? 'notDelivered.paidCannotVoid'
+                      : canVoidInvoices
+                        ? 'notDelivered.ownerVoid'
+                        : 'notDelivered.askOwner',
+                  )}
+                </p>
+              )}
+              {failure.outcome === 'cancelled' && canVoidInvoices && payments.length === 0 && !trip && (
+                <Button variant="danger" className="mt-2 w-full" onClick={() => setVoiding(true)}>
+                  {t('invoices.void')}
+                </Button>
+              )}
+            </div>
           )}
           {invoice.is_opening && (
             <p className="mt-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
@@ -294,7 +339,7 @@ export function InvoiceDetailScreen() {
             <Printer aria-hidden="true" className="size-5" />
             {t('invoices.print')}
           </Link>
-          {canVoidInvoices && !isVoid && payments.length === 0 && !trip && (
+          {canVoidInvoices && !isVoid && payments.length === 0 && !trip && failure?.outcome !== 'cancelled' && (
             <Button variant="ghost" className="text-red-700" onClick={() => setVoiding(true)}>
               {t('invoices.void')}
             </Button>
@@ -303,7 +348,17 @@ export function InvoiceDetailScreen() {
       </div>
 
       <RecordPaymentSheet key={`pay-${invoice.paid_minor}`} invoice={invoice} open={paying} onOpenChange={setPaying} />
-      <VoidSheet invoice={invoice} open={voiding} onOpenChange={setVoiding} />
+      <VoidSheet
+        key={failure?.id ?? 'void'}
+        invoice={invoice}
+        open={voiding}
+        onOpenChange={setVoiding}
+        initialReason={
+          failure?.outcome === 'cancelled'
+            ? `${t('notDelivered.planTag.cancelled')}: ${failureReason(failure, t)}`.slice(0, 200)
+            : ''
+        }
+      />
     </>
   )
 }
@@ -413,9 +468,9 @@ function RecordPaymentSheet({ invoice, open, onOpenChange }: SheetProps) {
 }
 
 /** Void an invoice with a reason (owner). Releases the reserved stock. */
-function VoidSheet({ invoice, open, onOpenChange }: SheetProps) {
+function VoidSheet({ invoice, open, onOpenChange, initialReason }: SheetProps & { initialReason: string }) {
   const { t } = useTranslation()
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(initialReason)
   const [error, setError] = useState<string | null>(null)
 
   const save = async (): Promise<void> => {

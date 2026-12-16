@@ -22,12 +22,14 @@ import {
   createDelivery,
   deleteExpense,
   expensesOpen,
+  markNotDelivered,
   markStopDropped,
   reorderStops,
   saveTripExpense,
   setDeliveryDestination,
   setDeliveryStatus,
   tripExpenseDate,
+  undoNotDelivered,
   type Actor,
   type DeliveryInput,
 } from '@/lib/db/commands/deliveries'
@@ -35,7 +37,7 @@ import { createInvoice, voidInvoice } from '@/lib/db/commands/invoices'
 import { discardCommand } from '@/lib/db/outbox'
 import { clearLocalData, db, type LocalCustomer, type LocalProduct } from '@/lib/db/schema'
 import { syncNow } from '@/lib/db/sync'
-import { deliveryOfInvoice, loadTrip, waitingInvoices } from '@/lib/db/trips'
+import { deliveryOfInvoice, loadTrip, openFailures, waitingCount, waitingInvoices } from '@/lib/db/trips'
 import { loadByProduct, moveItem, stopOrder } from './deliveryUtils'
 
 const uuid = (n: number): string => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`
@@ -414,6 +416,133 @@ describe('running a trip offline (FR-D8..D11)', () => {
   it('a trip that left cannot be cancelled', async () => {
     await setDeliveryStatus(TRIP, 'on_the_road', driver)
     await expect(cancelDelivery(TRIP, office)).rejects.toThrow('delivery_started')
+  })
+})
+
+describe('an order that could not be dropped off (FR-D14, FR-D15)', () => {
+  const F1 = uuid(81)
+  const F2 = uuid(82)
+  const report = (
+    id: string,
+    invoiceId: string,
+    outcome: 'retry' | 'cancelled' = 'retry',
+  ): Parameters<typeof markNotDelivered>[0] => ({
+    id,
+    delivery_id: TRIP,
+    invoice_id: invoiceId,
+    outcome,
+    reason: 'not_there',
+    note: null,
+  })
+
+  beforeEach(async () => {
+    await createDelivery(plan, office)
+    await settle()
+    server.calls.length = 0
+  })
+
+  it('leaves the trip, stays reserved and waits for another truck; the rest is sold', async () => {
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await markNotDelivered(report(F1, I1), { ...driver, name: 'Rith' })
+
+    let trip = await loadTrip(TRIP, { showMoney: true })
+    expect(trip?.stops.map((s) => s.customer_id)).toEqual([C2, C3])
+    expect(trip?.summary.orders.map((o) => o.invoiceId).sort()).toEqual([I2, I3].sort())
+    // The whole trip cost is carried by what was delivered.
+    expect(trip?.summary.orders.reduce((sum, o) => sum + o.allocBaseCents, 0)).toBe(3333)
+    expect(trip?.failures).toMatchObject([{ invoice_id: I1, customer_name: 'One', failed_by_name: 'Rith' }])
+    expect((await waitingInvoices()).map((i) => i.id)).toEqual([I1])
+    expect(await waitingCount()).toBe(1)
+    expect(await db.products.get(CEMENT)).toMatchObject({ on_hand: 1000, reserved: 110 })
+
+    await setDeliveryStatus(TRIP, 'delivered', driver)
+    expect(await db.products.get(CEMENT)).toMatchObject({ on_hand: 990, reserved: 100, available: 890 })
+    trip = await loadTrip(TRIP, { showMoney: true })
+    expect(trip?.stops.every((s) => s.dropped_at != null)).toBe(true)
+    expect((await db.deliveryStops.get(S1))?.dropped_at).toBeNull() // nothing was dropped there
+
+    await settle()
+    expect(server.calls.map((c) => c.name)).toEqual([
+      'set_delivery_status',
+      'mark_not_delivered',
+      'set_delivery_status',
+    ])
+    expect(server.calls[1]?.args.p_payload).toMatchObject({ id: F1, invoice_id: I1, outcome: 'retry' })
+
+    // It can go on another truck, which settles the report.
+    expect((await openFailures()).has(I1)).toBe(true)
+    await createDelivery(
+      { ...plan, id: uuid(62), invoice_ids: [I1], stops: [{ id: uuid(34), customer_id: C1 }], expenses: [] },
+      office,
+    )
+    expect((await openFailures()).size).toBe(0)
+    // The first trip still shows what came back, and no empty stop.
+    trip = await loadTrip(TRIP, { showMoney: true })
+    expect(trip?.failures).toHaveLength(1)
+    expect(trip?.stops.map((s) => s.customer_id)).toEqual([C2, C3])
+  })
+
+  it('cancelled: not counted as waiting, and the owner can void it', async () => {
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await expect(voidInvoice({ invoice_id: I1, reason: 'x' })).rejects.toThrow('invoice_on_delivery')
+    await markNotDelivered(report(F1, I1, 'cancelled'), driver)
+    expect((await openFailures()).get(I1)?.outcome).toBe('cancelled')
+    expect(await waitingCount()).toBe(0)
+
+    await voidInvoice({ invoice_id: I1, reason: 'Customer cancelled' })
+    expect((await openFailures()).size).toBe(0)
+    expect(await db.products.get(CEMENT)).toMatchObject({ on_hand: 1000, reserved: 10, available: 990 })
+    await expect(undoNotDelivered(F1, driver)).rejects.toThrow('invoice_void')
+  })
+
+  it('can be undone while the truck is on the road, unless it is on another truck', async () => {
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await markNotDelivered(report(F1, I1), driver)
+    await undoNotDelivered(F1, driver)
+    await undoNotDelivered(F1, driver) // nothing more to queue
+    expect((await loadTrip(TRIP, { showMoney: false }))?.stops).toHaveLength(3)
+    expect((await loadTrip(TRIP, { showMoney: false }))?.failures).toEqual([])
+    expect(await waitingInvoices()).toEqual([])
+
+    await markNotDelivered(report(F2, I1), driver)
+    await createDelivery(
+      { ...plan, id: uuid(62), invoice_ids: [I1], stops: [{ id: uuid(34), customer_id: C1 }], expenses: [] },
+      office,
+    )
+    await expect(undoNotDelivered(F2, driver)).rejects.toThrow('invoice_on_delivery')
+    await settle()
+    expect(server.calls.filter((c) => c.name === 'undo_not_delivered')).toHaveLength(1)
+  })
+
+  it('keeps reordering stops after one came back: the server still gets every stop', async () => {
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await markNotDelivered(report(F1, I1), driver)
+    await reorderStops(TRIP, [C3, C2], driver)
+    expect((await loadTrip(TRIP, { showMoney: false }))?.stops.map((s) => s.customer_id)).toEqual([C3, C2])
+    await settle()
+    expect(server.calls.at(-1)?.args).toMatchObject({ p_customer_ids: [C3, C2, C1] })
+  })
+
+  it('checks who, when and why', async () => {
+    await expect(markNotDelivered(report(F1, I1), driver)).rejects.toThrow('trip_not_on_the_road')
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await expect(markNotDelivered(report(F1, I1), { id: OTHER_DRIVER, role: 'driver' })).rejects.toThrow('forbidden')
+    await expect(markNotDelivered(report(F1, I1), { id: uuid(98), role: 'sales' })).rejects.toThrow('forbidden')
+    await expect(markNotDelivered({ ...report(F1, I1), reason: 'other', note: ' ' }, driver)).rejects.toThrow()
+    await markNotDelivered(report(F1, I1), driver)
+    await expect(markNotDelivered(report(F2, I1), driver)).rejects.toThrow('invoice_not_on_trip')
+  })
+
+  it('a report the server refused disappears again when it is discarded', async () => {
+    await setDeliveryStatus(TRIP, 'on_the_road', driver)
+    await settle()
+    server.rpcResults.push({ ok: false, transient: false, message: 'trip_not_on_the_road' })
+    await markNotDelivered(report(F1, I1), driver)
+    await settle()
+    const failed = await db.outbox.where('status').equals('failed').first()
+    expect(failed?.rpc).toBe('mark_not_delivered')
+    await discardCommand(failed?.seq ?? -1)
+    expect(await db.deliveryFailures.count()).toBe(0)
   })
 })
 

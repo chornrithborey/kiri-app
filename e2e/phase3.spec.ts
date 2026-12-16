@@ -167,8 +167,19 @@ test('a scheduled trip can be cancelled; its orders wait for a truck again', asy
 
   await page.getByRole('button', { name: 'Cancel delivery' }).click()
   await page.getByRole('dialog', { name: 'Cancel this delivery?' }).getByRole('button', { name: 'Cancel delivery' }).click()
-  await expect(page.getByText('Cancelled', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Cancelled', { exact: true }).filter({ visible: true }).first()).toBeVisible()
   await waitForSync(page)
+
+  // It stays readable in the closed "Cancelled" section of the list (FR-D16).
+  const number = (await page.getByRole('heading', { name: /^DLV-\d+$/ }).textContent()) ?? ''
+  await page.goto('/deliveries')
+  const card = page.getByRole('link', { name: new RegExp(`${number} `) })
+  await expect(page.getByText(/^Cancelled\s*· \d+$/)).toBeVisible()
+  await expect(card).toBeHidden()
+  await page.getByText(/^Cancelled\s*· \d+$/).click()
+  await card.click()
+  await expect(page.getByText(name).first()).toBeVisible()
+  await expect(page.getByText('Revenue', { exact: true })).toHaveCount(0)
 
   await page.goto('/deliveries/new')
   await expect(page.getByRole('checkbox', { name: new RegExp(name) })).toBeVisible()
@@ -227,4 +238,96 @@ test('office adds a truck in Settings, it can be planned, and is hidden once not
   await expect(page.getByRole('link', { name: /Trucks/ })).toHaveCount(0)
   await page.goto('/settings/trucks')
   await expect(page.getByText('Only the owner and office manage trucks.')).toBeVisible()
+})
+
+test('an order that could not be dropped off comes off the trip offline; the owner voids the cancelled one', async ({
+  page,
+  browser,
+}, info) => {
+  test.setTimeout(240_000)
+  const [kept, cancelled, later] = [unique(info, 'Keep'), unique(info, 'Quit'), unique(info, 'Later')]
+
+  await signIn(page, 'office')
+  await waitForCache(page)
+  for (const name of [kept, cancelled, later]) await createOrder(page, info, name, ['sand', /River sand/, '2'])
+  await waitForSync(page)
+  await page.goto('/deliveries/new')
+  await page.getByRole('radio', { name: /10-wheel/ }).click()
+  await page.getByRole('radio', { name: 'Rith (Driver)' }).click()
+  for (const name of [kept, cancelled, later]) await page.getByRole('checkbox', { name: new RegExp(name) }).click()
+  await page.getByRole('button', { name: 'Save delivery' }).click()
+  await waitForSync(page)
+  await expect(page.getByRole('heading', { name: /^DLV-\d+$/ })).toBeVisible({ timeout: 15_000 })
+  const number = await page.getByRole('heading', { name: /^DLV-\d+$/ }).innerText()
+  const tripUrl = page.url()
+
+  // ---- driver, without a connection --------------------------------------------------
+  const driverContext = await browser.newContext({ ...info.project.use })
+  const driver = await driverContext.newPage()
+  await signIn(driver, 'driver')
+  await driver.goto('/deliveries')
+  await driver.getByRole('link', { name: new RegExp(number) }).click()
+  await driverContext.setOffline(true)
+  await driver.getByRole('button', { name: 'Start trip · truck leaves' }).click()
+  await driver.getByRole('button', { name: `Mark dropped off: ${kept}` }).click()
+
+  const sheet = driver.getByRole('dialog', { name: 'Not delivered' })
+  const save = sheet.getByRole('button', { name: 'Save · take off this trip' })
+  await driver.getByRole('button', { name: `Not delivered: ${cancelled}` }).click()
+  await expect(save).toBeDisabled() // nothing is assumed
+  await sheet.getByRole('radio', { name: 'Customer cancelled' }).click()
+  await sheet.getByRole('radio', { name: 'Does not want it' }).click()
+  await save.click()
+  await driver.getByRole('button', { name: `Not delivered: ${later}` }).click()
+  await sheet.getByRole('radio', { name: 'Deliver later' }).click()
+  await sheet.getByRole('radio', { name: 'Other' }).click()
+  await expect(save).toBeDisabled() // "other" needs a note
+  await sheet.getByLabel(/Note/).fill('Road flooded')
+  await save.click()
+
+  const cameBack = driver.getByRole('region', { name: 'Not delivered' })
+  await expect(cameBack.getByText('Road flooded')).toBeVisible()
+  await expect(driver.getByText('1 of 1 dropped off').first()).toBeVisible()
+  // A wrong tap can be undone.
+  await cameBack.getByRole('button', { name: `Put back on the truck: ${later}` }).click()
+  await expect(driver.getByText('1 of 2 dropped off').first()).toBeVisible()
+  await driver.getByRole('button', { name: `Not delivered: ${later}` }).click()
+  await sheet.getByRole('radio', { name: 'Deliver later' }).click()
+  await sheet.getByRole('radio', { name: 'Nobody there' }).click()
+  await save.click()
+
+  await driver.getByRole('button', { name: 'Mark as delivered' }).click()
+  const confirm = driver.getByRole('dialog', { name: 'Mark this trip as delivered?' })
+  await expect(confirm.getByText('2 orders were not delivered and stay in stock.')).toBeVisible()
+  await confirm.getByRole('button', { name: 'Yes, delivered' }).click()
+  await driverContext.setOffline(false)
+  await waitForSync(driver)
+  await driverContext.close()
+
+  // ---- office: only one order sold; the late one can be planned again -------------------
+  await page.goto(tripUrl)
+  await page.reload()
+  await expect(page.getByText('Delivered', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('1 of 1 dropped off').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Orders on this truck' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Not delivered' }).getByRole('listitem')).toHaveCount(2)
+  await page.goto('/deliveries/new')
+  await expect(page.getByRole('checkbox', { name: new RegExp(`${later}.*Not delivered last time`) })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: new RegExp(`${cancelled}.*Customer cancelled`) })).toBeVisible()
+
+  // ---- owner: asked to void it from the home screen --------------------------------------
+  const ownerContext = await browser.newContext({ ...info.project.use })
+  const owner = await ownerContext.newPage()
+  await signIn(owner, 'owner')
+  await owner.getByRole('link', { name: new RegExp(`${cancelled} cancelled`) }).click()
+  await owner.getByRole('button', { name: 'Void invoice' }).click()
+  const voidSheet = owner.getByRole('dialog', { name: 'Void this invoice?' })
+  await expect(voidSheet.getByLabel(/Reason/)).toHaveValue('Customer cancelled: Does not want it')
+  await voidSheet.getByRole('button', { name: 'Void invoice' }).click()
+  await waitForSync(owner)
+  await expect(owner.getByText('Void', { exact: true }).first()).toBeVisible()
+  await owner.goto('/')
+  await expect(owner.getByRole('heading', { name: 'Home' })).toBeVisible()
+  await expect(owner.getByRole('link', { name: new RegExp(`${cancelled} cancelled`) })).toHaveCount(0)
+  await ownerContext.close()
 })

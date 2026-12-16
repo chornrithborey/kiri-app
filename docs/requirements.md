@@ -130,7 +130,10 @@ One **delivery (trip)** = one truck + one driver + one date, carrying **one or m
 
 ### 7.3 Running a delivery
 - FR-D8 Status flow: **Scheduled → On the road → Delivered**. "Start trip" when the truck leaves, "Mark as delivered" at the end.
+- FR-D16 Owner and office find **cancelled trips** in a closed section under the trip list; their orders stay readable, without revenue or profit.
 - FR-D9 While On the road, the driver taps **Mark dropped off** per stop; progress shows "2 of 3 dropped off".
+- FR-D14 **Not delivered:** while On the road, owner, office or the trip's driver takes an order off the trip with a reason (nobody there, could not get there, payment not ready, wrong or damaged goods, does not want it, other + note) and says what happens next: **Deliver later** (the order waits for a truck again, stock stays reserved) or **Customer cancelled**. Works offline; can be undone until the trip is delivered or the order is on another truck. Marking the trip delivered sells only the orders still on it, and they share the trip costs. Stops without goods left are hidden. No stock adjustment is made: goods leave stock only on delivery.
+- FR-D15 A cancelled order asks the owner to void the invoice (Home and the invoice). An order with payments can be reported as cancelled but not voided until refunds exist.
 - FR-D10 Drivers can add, edit and remove trip expenses at any time until the trip is closed, in USD or KHR (default KHR).
 - FR-D11 Destination province can be changed until Delivered.
 

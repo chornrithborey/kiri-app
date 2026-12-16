@@ -19,16 +19,18 @@ import {
   reorderStops,
   setDeliveryDestination,
   setDeliveryStatus,
+  undoNotDelivered,
   type Actor,
 } from '@/lib/db/commands/deliveries'
 import { db, type LocalExpense } from '@/lib/db/schema'
 import { useLocalName, useSettings } from '@/lib/hooks'
 import { formatMoney } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
-import { formatWeight } from '@/lib/trips'
+import { failureReason, formatWeight } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { EXPENSE_TONE, loadByProduct, moveItem } from './deliveryUtils'
 import { ExpenseSheet } from './ExpenseSheet'
+import { NotDeliveredSheet } from './NotDeliveredSheet'
 import { tripReceipt, tripSummaryText } from './tripSummary'
 import { useTrip } from './useTrip'
 
@@ -52,6 +54,12 @@ export function TripDetailScreen() {
     expense: null,
   })
   const [confirm, setConfirm] = useState<'deliver' | 'cancel' | null>(null)
+  // The stop whose order could not be dropped off; the key resets the sheet each time.
+  const [notDelivered, setNotDelivered] = useState<{ key: number; open: boolean; customerId: string | null }>({
+    key: 0,
+    open: false,
+    customerId: null,
+  })
   const [error, setError] = useState<string | null>(null)
 
   if (trip === undefined) {
@@ -70,8 +78,12 @@ export function TripDetailScreen() {
     )
   }
 
-  const { delivery, truck, stops, lines, expenses, invoices, products, summary } = trip
-  const actor: Actor = { id: profile?.id ?? null, role }
+  const { delivery, truck, stops, lines, failures, expenses, invoices, products, summary } = trip
+  const actor: Actor & { name: string | null } = {
+    id: profile?.id ?? null,
+    role,
+    name: profile?.full_name ?? null,
+  }
   const office = role === 'owner' || role === 'office'
   // Mirrors the server: owner and office run any trip, a driver their own.
   const canRun = office || (role === 'driver' && delivery.driver_id === profile?.id)
@@ -92,6 +104,18 @@ export function TripDetailScreen() {
       const code = cause instanceof Error ? cause.message : 'generic'
       setError(t(`errors.${code}`, { defaultValue: t('errors.generic') }))
     }
+  }
+  const failingStop = stops.find((stop) => stop.customer_id === notDelivered.customerId)
+  const ordersOf = (customerId: string | null): { invoiceId: string; number: string; items: string }[] => {
+    const own = lines.filter((line) => line.customer_id === customerId)
+    return [...new Set(own.map((line) => line.invoice_id))].map((invoiceId) => {
+      const orderLines = own.filter((line) => line.invoice_id === invoiceId)
+      return {
+        invoiceId,
+        number: invoices.get(invoiceId)?.number ?? orderLines[0]?.invoice_number ?? t('invoices.pendingNumber'),
+        items: itemsText(orderLines),
+      }
+    })
   }
   const openExpense = (expense: LocalExpense | null): void =>
     setExpenseSheet((current) => ({ key: current.key + 1, open: true, expense }))
@@ -280,6 +304,22 @@ export function TripDetailScreen() {
                       </button>
                     </span>
                   )}
+                  {canRun && delivery.status === 'on_the_road' && !isDropped && (
+                    <button
+                      type="button"
+                      aria-label={t('notDelivered.markAt', { name: stop.customer_name })}
+                      onClick={() =>
+                        setNotDelivered((current) => ({
+                          key: current.key + 1,
+                          open: true,
+                          customerId: stop.customer_id,
+                        }))
+                      }
+                      className="flex min-h-11 items-center whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 text-base font-semibold text-red-700"
+                    >
+                      {t('notDelivered.title')}
+                    </button>
+                  )}
                   {canRun && delivery.status === 'on_the_road' && (
                     <button
                       type="button"
@@ -306,6 +346,64 @@ export function TripDetailScreen() {
             })}
           </ol>
         </section>
+
+        {/* Orders that came back (FR-D14) */}
+        {failures.length > 0 && (
+          <section className={card} aria-labelledby="failures-heading">
+            <h2 id="failures-heading" className={heading}>
+              {t('notDelivered.title')}
+            </h2>
+            <ul className="mt-1 divide-y divide-slate-100">
+              {failures.map((failure) => (
+                <li key={failure.id} className="flex flex-wrap items-start gap-3 py-3">
+                  <span className="min-w-0 flex-1 basis-48">
+                    <span className="block text-base font-semibold text-slate-900">{failure.customer_name}</span>
+                    <span className="block text-sm text-slate-600">
+                      {canUseInvoices ? (
+                        <Link to={`/invoices/${failure.invoice_id}`} className="font-medium text-teal-800 underline">
+                          {failure.invoice_number ?? t('invoices.pendingNumber')}
+                        </Link>
+                      ) : (
+                        (failure.invoice_number ?? t('invoices.pendingNumber'))
+                      )}{' '}
+                      · {failureReason(failure, t)}
+                    </span>
+                    <span
+                      className={cn(
+                        'block text-sm font-medium',
+                        failure.outcome === 'cancelled' ? 'text-red-700' : 'text-amber-800',
+                      )}
+                    >
+                      {t(`notDelivered.outcome.${failure.outcome}`)}
+                    </span>
+                    <span className="block text-sm text-slate-600">
+                      {[
+                        new Date(failure.failed_at).toLocaleString(i18n.language, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        }),
+                        failure.failed_by_name,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      {failure.pending && <span className="ml-1 text-amber-800">{t('sync.pendingTag')}</span>}
+                    </span>
+                  </span>
+                  {canRun && delivery.status === 'on_the_road' && (
+                    <Button
+                      variant="secondary"
+                      aria-label={t('notDelivered.undoAt', { name: failure.customer_name })}
+                      onClick={() => void run(() => undoNotDelivered(failure.id, actor))}
+                    >
+                      {t('notDelivered.undo')}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-sm text-slate-600">{t('notDelivered.bringBack')}</p>
+          </section>
+        )}
 
         {/* Trip expenses (FR-D10): owner, office and the trip's driver */}
         {canSeeTripExpenses && (
@@ -455,7 +553,9 @@ export function TripDetailScreen() {
         onOpenChange={(next) => !next && setConfirm(null)}
         title={t('deliveries.deliverTitle')}
         description={
-          dropped < stops.length
+          stops.length === 0
+            ? t('notDelivered.nothingLeft')
+            : dropped < stops.length
             ? t('deliveries.deliverOpenStops', { count: stops.length - dropped })
             : t('deliveries.deliverHint')
         }
@@ -472,7 +572,10 @@ export function TripDetailScreen() {
           </Button>
         }
       >
-        <p className="text-base text-slate-700">{t('deliveries.deliverStock')}</p>
+        {stops.length > 0 && <p className="text-base text-slate-700">{t('deliveries.deliverStock')}</p>}
+        {failures.length > 0 && (
+          <p className="mt-2 text-base text-slate-700">{t('notDelivered.staysInStock', { count: failures.length })}</p>
+        )}
       </BottomSheet>
 
       <BottomSheet
@@ -495,6 +598,16 @@ export function TripDetailScreen() {
       >
         <p className="text-base text-slate-700">{t('deliveries.cancelHint')}</p>
       </BottomSheet>
+
+      <NotDeliveredSheet
+        key={`not-delivered-${notDelivered.key}`}
+        open={notDelivered.open}
+        onOpenChange={(next) => setNotDelivered((current) => ({ ...current, open: next }))}
+        deliveryId={delivery.id}
+        customerName={failingStop?.customer_name ?? ''}
+        orders={ordersOf(notDelivered.customerId)}
+        actor={actor}
+      />
 
       <ExpenseSheet
         key={expenseSheet.key}

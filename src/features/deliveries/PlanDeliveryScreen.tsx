@@ -15,7 +15,7 @@ import { addDays, businessToday, formatDate } from '@/lib/dates'
 import { createDelivery, tripExpenseDate, type TripExpenseInput } from '@/lib/db/commands/deliveries'
 import { rateOn } from '@/lib/db/rates'
 import { db, TRIP_EXPENSE_CATEGORIES, type LocalProduct, type TripExpenseCategory } from '@/lib/db/schema'
-import { waitingInvoices } from '@/lib/db/trips'
+import { openFailures, waitingInvoices } from '@/lib/db/trips'
 import { useLocalName, useSettings } from '@/lib/hooks'
 import {
   convertMoney,
@@ -28,7 +28,7 @@ import {
   type Currency,
 } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
-import { formatWeight, summarizeTrip } from '@/lib/trips'
+import { failureReason, formatWeight, summarizeTrip } from '@/lib/trips'
 import { cn, newId } from '@/lib/utils'
 import { loadByProduct, moveItem, stopOrder } from './deliveryUtils'
 
@@ -71,15 +71,16 @@ export function PlanDeliveryScreen() {
   // Planned trip costs use the rate of their own date: the trip day for a past trip, else today.
   const costRate = useLiveQuery(async () => (await rateOn(tripExpenseDate(deliveryDate))) ?? null, [deliveryDate])
   const data = useLiveQuery(async () => {
-    const [trucks, drivers, invoices, customers, products] = await Promise.all([
+    const [trucks, drivers, invoices, customers, products, failures] = await Promise.all([
       db.trucks.filter((truck) => truck.active).sortBy('plate'),
       db.staff.filter((s) => s.role === 'driver' && s.active).sortBy('full_name'),
       waitingInvoices(),
       db.customers.toArray(),
       db.products.toArray(),
+      openFailures(),
     ])
     const lines = await db.invoiceLines.where('invoice_id').anyOf(invoices.map((i) => i.id)).toArray()
-    return { trucks, drivers, invoices, customers, products, lines }
+    return { trucks, drivers, invoices, customers, products, lines, failures }
   }, [])
 
   if (!canPlanDeliveries) {
@@ -157,7 +158,9 @@ export function PlanDeliveryScreen() {
     setSelected((current) =>
       current.includes(invoiceId) ? current.filter((id) => id !== invoiceId) : [...current, invoiceId],
     )
-  const allSelected = invoices.length > 0 && chosen.length === invoices.length
+  // "Select all" skips orders the customer cancelled; they can still be ticked one by one.
+  const selectable = invoices.filter((invoice) => data.failures.get(invoice.id)?.outcome !== 'cancelled')
+  const allSelected = selectable.length > 0 && selectable.every((invoice) => selected.includes(invoice.id))
 
   const switchCurrency = (next: Currency): void => {
     if (next === costCurrency) return
@@ -292,11 +295,11 @@ export function PlanDeliveryScreen() {
           <section className="rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <h2 className={heading}>{t('deliveries.ordersToLoad')}</h2>
-              {invoices.length > 0 && (
+              {selectable.length > 0 && (
                 <Button
                   variant="ghost"
                   className="text-teal-800"
-                  onClick={() => setSelected(allSelected ? [] : invoices.map((invoice) => invoice.id))}
+                  onClick={() => setSelected(allSelected ? [] : selectable.map((invoice) => invoice.id))}
                 >
                   {allSelected ? t('deliveries.clearAll') : t('deliveries.selectAll')}
                 </Button>
@@ -309,6 +312,7 @@ export function PlanDeliveryScreen() {
                 {invoices.map((invoice) => {
                   const checked = selected.includes(invoice.id)
                   const customer = customers.get(invoice.customer_id)
+                  const failure = data.failures.get(invoice.id)
                   return (
                     <li key={invoice.id}>
                       <button
@@ -335,6 +339,16 @@ export function PlanDeliveryScreen() {
                           <span className="block text-sm text-slate-600">
                             {invoice.number ?? t('invoices.pendingNumber')} · {itemsText(linesOf(invoice.id))}
                           </span>
+                          {failure && (
+                            <span
+                              className={cn(
+                                'block text-sm font-medium',
+                                failure.outcome === 'cancelled' ? 'text-red-700' : 'text-amber-800',
+                              )}
+                            >
+                              {t(`notDelivered.planTag.${failure.outcome}`)} · {failureReason(failure, t)}
+                            </span>
+                          )}
                         </span>
                         <span className="shrink-0 text-base font-semibold tabular-nums text-slate-900">
                           {formatMoney({ amountMinor: invoice.total_minor, currency: invoice.currency })}

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+import type { LocalDeliveryFailure } from './db/schema'
 import { allocateByShare, costOfGoodsCents, profitMarginBps } from './money'
 
 /**
@@ -127,4 +129,11 @@ export function formatWeight(kg: number): string {
   }
   const tenths = Math.round(kg / 100)
   return `${(tenths / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} t`
+}
+
+/** "Nobody there · gate locked": why an order came back (FR-D14). */
+export function failureReason(failure: Pick<LocalDeliveryFailure, 'reason' | 'note'>, t: TFunction): string {
+  // "Other" says nothing next to the note it requires.
+  const reason = failure.reason === 'other' && failure.note ? null : t(`notDelivered.reason.${failure.reason}`)
+  return [reason, failure.note].filter(Boolean).join(' · ')
 }
