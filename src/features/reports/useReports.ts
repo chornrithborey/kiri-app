@@ -7,6 +7,7 @@ import {
   fetchPnlDays,
   fetchProfitByCustomer,
   fetchProfitByProduct,
+  fetchTripReport,
   pnlStatement,
   pnlTrend,
   ReportError,
@@ -14,6 +15,7 @@ import {
   type CustomerProfitRow,
   type PnlStatement,
   type ProductProfitRow,
+  type TripReportRow,
   type TrendBucket,
   type TrendGrain,
 } from '@/lib/reports'
@@ -60,6 +62,16 @@ export function useProfitByCustomer(period: Period, enabled: boolean): UseQueryR
   })
 }
 
+/** One row per trip dated in the period (delivery insights). */
+export function useTripReport(period: Period, enabled: boolean): UseQueryResult<TripReportRow[], Error> {
+  return useQuery({
+    queryKey: ['report', 'trip', period.from, period.to],
+    queryFn: () => fetchTripReport(period),
+    enabled,
+    ...options,
+  })
+}
+
 /** P&L per day (last 30 days) or per week (last 12 weeks) for the dashboard trends. */
 export function useTrend(grain: TrendGrain, enabled: boolean): UseQueryResult<TrendBucket[], Error> {
   useRefreshAfterSync()
@@ -69,6 +81,17 @@ export function useTrend(grain: TrendGrain, enabled: boolean): UseQueryResult<Tr
     queryFn: async () => pnlTrend(await fetchPnlDays(window), window, grain),
     enabled,
     // Switching between daily and weekly keeps the old chart (dimmed) until the new one is in.
+    placeholderData: keepPreviousData,
+    ...options,
+  })
+}
+
+/** P&L per day or week over any window (report insights). */
+export function useWindowTrend(window: Period, grain: TrendGrain, enabled: boolean): UseQueryResult<TrendBucket[], Error> {
+  return useQuery({
+    queryKey: ['report', 'trend', grain, window.from, window.to],
+    queryFn: async () => pnlTrend(await fetchPnlDays(window), window, grain),
+    enabled,
     placeholderData: keepPreviousData,
     ...options,
   })

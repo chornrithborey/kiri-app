@@ -10,6 +10,9 @@ import { addProduct, confirmSave, enterNumber, signIn, unique, waitForCache, wai
 
 /** A line of the profit & loss report, in cents. Costs are shown as "−$12.00". */
 async function pnlLine(page: Page, label: string): Promise<number> {
+  // Reports open on Insights (FR-R6); the statement is its own tab.
+  const tab = page.getByRole('radio', { name: 'Profit & loss' })
+  if (!(await tab.isChecked())) await tab.click()
   const report = page.getByRole('region', { name: 'Profit & loss' })
   await expect(report).toBeVisible()
   const row = report.locator('div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}`) }) })
@@ -172,6 +175,7 @@ test('reports and expenses are for owner and office only', async ({ page, browse
   await signIn(page, 'office')
   await expect(page.getByRole('region', { name: 'Business figures' })).toBeVisible()
   await page.goto('/reports')
+  await page.getByRole('radio', { name: 'Profit & loss' }).click()
   await expect(page.getByRole('region', { name: 'Profit & loss' })).toBeVisible()
 
   for (const role of ['sales', 'warehouse', 'driver'] as const) {

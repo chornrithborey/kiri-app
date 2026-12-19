@@ -361,6 +361,7 @@ Each function: checks `auth_role()`, checks `client_mutations` for the key (retu
 - `pnl_daily(day, revenue, cogs, trip_costs_by_category…, overhead, net)`
 - `profit_by_product(period)` – function returning table
 - `profit_by_customer(period)` – includes allocated trip cost and amount owed
+- `profit_by_trip(period)` – one row per trip dated in the period: truck, driver, destination, orders and stops still on it, load kg, sales carried, materials, trip costs (estimates flagged) and orders that came back; owner/office only (0013)
 - `dashboard_alerts` – waiting invoices, money to collect, low stock, owed to suppliers, POs to receive
 
 ## 8. Row Level Security matrix

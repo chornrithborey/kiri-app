@@ -1417,6 +1417,11 @@ isOneToOne: false
               "cogs_base_cents": number,"name_en": string,"name_km": string,"product_id": string,"qty": number,"revenue_base_cents": number,"sku": string,"unit": Database["public"]['Enums']["product_unit"]
             }[]
                            },
+"profit_by_trip":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "cogs_base_cents": number,"delivery_date": string,"delivery_id": string,"driver_name": string,"has_estimate": boolean,"invoices": number,"load_kg": number,"number": string,"province_code": string,"province_en": string,"province_km": string,"returned": number,"revenue_base_cents": number,"status": Database["public"]['Enums']["delivery_status"],"stops": number,"trip_base_cents": number,"truck_plate": string,"weight_missing": boolean
+            }[]
+                           },
 "rate_on":
 { Args: { "p_date": string }; Returns: number
                            },

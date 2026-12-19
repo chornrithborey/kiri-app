@@ -12,30 +12,32 @@ import { formatMoney, formatPercentBps } from '@/lib/money'
 import { formatQty } from '@/lib/qty'
 import { discountsAndRounding, type CustomerProfitRow, type PnlStatement, type ProductProfitRow } from '@/lib/reports'
 import { cn } from '@/lib/utils'
+import { InsightsPanel } from './InsightsPanel'
 import { customerCsv, pnlCsv, productCsv } from './reportCsv'
 import { reportErrorKey, usePnl, useProfitByCustomer, useProfitByProduct } from './useReports'
 
-type Tab = 'pnl' | 'product' | 'customer'
-const TABS: readonly Tab[] = ['pnl', 'product', 'customer']
+type Tab = 'insights' | 'pnl' | 'product' | 'customer'
+const TABS: readonly Tab[] = ['insights', 'pnl', 'product', 'customer']
 
 const usd = (cents: number): string => formatMoney({ amountMinor: cents, currency: 'USD' })
 const pct = (bps: number | null): string => (bps == null ? '—' : formatPercentBps(bps))
 const tone = (cents: number): string => (cents < 0 ? 'text-red-700' : 'text-slate-900')
 
-/** Profit & loss, profit by product and by customer for a period, with CSV export (FR-R2..R5). */
+/** Insights, profit & loss, profit by product and by customer for a period, with CSV export (FR-R2..R6). */
 export function ReportsScreen() {
   const { t } = useTranslation()
   const { canSeeReports } = usePermissions()
   const isDesktop = useIsDesktop()
   const localName = useLocalName()
   const [choice, setChoice] = usePeriodChoice()
-  const [tab, setTab] = useState<Tab>('pnl')
+  const [tab, setTab] = useState<Tab>('insights')
   const period = choice.period
 
   // The P&L is always needed: its revenue is what the product report has to add up to.
   const pnl = usePnl(period, canSeeReports)
-  const products = useProfitByProduct(period, canSeeReports && tab === 'product')
-  const customers = useProfitByCustomer(period, canSeeReports && tab === 'customer')
+  // Insights draw on all three reports.
+  const products = useProfitByProduct(period, canSeeReports && (tab === 'product' || tab === 'insights'))
+  const customers = useProfitByCustomer(period, canSeeReports && (tab === 'customer' || tab === 'insights'))
 
   if (!canSeeReports) {
     return (
@@ -46,7 +48,7 @@ export function ReportsScreen() {
     )
   }
 
-  const active = tab === 'pnl' ? pnl : tab === 'product' ? products : customers
+  const active = tab === 'pnl' || tab === 'insights' ? pnl : tab === 'product' ? products : customers
   const adjustment = pnl.data && products.data ? discountsAndRounding(pnl.data.revenue, products.data) : 0
   const ready =
     tab === 'pnl' ? pnl.data != null : tab === 'product' ? products.data != null && pnl.data != null : customers.data != null
@@ -66,6 +68,8 @@ export function ReportsScreen() {
           <PeriodPicker id="reports-period" value={choice} onChange={setChoice} />
           <Chips<Tab>
             variant="segmented"
+            // Four tabs do not fit one row on a phone (Khmer least of all): two rows of two there.
+            className="grid grid-cols-2 gap-1 sm:flex sm:gap-0"
             label={t('reports.report')}
             value={tab}
             onChange={setTab}
@@ -87,6 +91,16 @@ export function ReportsScreen() {
           </p>
         )}
 
+        {tab === 'insights' && pnl.data && (
+          <InsightsPanel
+            period={period}
+            pnl={pnl.data}
+            products={products.data}
+            customers={customers.data}
+            name={localName}
+            onOpen={setTab}
+          />
+        )}
         {tab === 'pnl' && pnl.data && <PnlTable pnl={pnl.data} />}
         {tab === 'product' && products.data && pnl.data && (
           <ProductTable rows={products.data} adjustment={adjustment} revenue={pnl.data.revenue} name={localName} />
@@ -94,10 +108,12 @@ export function ReportsScreen() {
         {tab === 'customer' && customers.data && <CustomerTable rows={customers.data} />}
 
         <div className="flex flex-col items-center gap-2">
-          <Button variant="secondary" disabled={!ready} onClick={exportCsv}>
-            <Download aria-hidden="true" className="size-5" />
-            {t('reports.exportCsv')}
-          </Button>
+          {tab !== 'insights' && (
+            <Button variant="secondary" disabled={!ready} onClick={exportCsv}>
+              <Download aria-hidden="true" className="size-5" />
+              {t('reports.exportCsv')}
+            </Button>
+          )}
           <p className="text-center text-sm text-slate-600">
             {t('reports.usdNote')} {t('reports.basisNote')}
           </p>

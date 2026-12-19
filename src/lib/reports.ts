@@ -226,3 +226,52 @@ export async function fetchProfitByCustomer(period: Period): Promise<CustomerPro
     owed: row.owed_base_cents,
   }))
 }
+
+/** One trip dated in the period, with what it carried and cost (FR-R7, 0013_trip_report.sql). */
+export interface TripReportRow {
+  deliveryId: string
+  number: string
+  date: string
+  status: 'scheduled' | 'on_the_road' | 'delivered' | 'cancelled'
+  truck: string
+  driver: string
+  provinceCode: string | null
+  provinceEn: string | null
+  provinceKm: string | null
+  /** Orders still on the trip, not void. */
+  invoices: number
+  stops: number
+  loadKg: number
+  weightMissing: boolean
+  revenue: number
+  cogs: number
+  tripCost: number
+  hasEstimate: boolean
+  /** Orders reported "not delivered" on this trip. */
+  returned: number
+}
+
+export async function fetchTripReport(period: Period): Promise<TripReportRow[]> {
+  const { data, error } = await supabase.rpc('profit_by_trip', { p_from: period.from, p_to: period.to })
+  if (error) return fail(error)
+  return (data ?? []).map((row) => ({
+    deliveryId: row.delivery_id,
+    number: row.number,
+    date: row.delivery_date,
+    status: row.status,
+    truck: row.truck_plate,
+    driver: row.driver_name,
+    provinceCode: row.province_code,
+    provinceEn: row.province_en,
+    provinceKm: row.province_km,
+    invoices: row.invoices,
+    stops: row.stops,
+    loadKg: Number(row.load_kg),
+    weightMissing: row.weight_missing,
+    revenue: row.revenue_base_cents,
+    cogs: row.cogs_base_cents,
+    tripCost: row.trip_base_cents,
+    hasEstimate: row.has_estimate,
+    returned: row.returned,
+  }))
+}
